@@ -9,6 +9,9 @@
 - Flow.issue_driven is too github specific
 - Detect the PR has conflicts and resolve them
 - Stage enum per workflow kind
+- Run temporal workflows on a micro vm (instead of docker) and the code base(barav-logistics) and tests would run in docker containers over temporal's micro vm
+- Make sure that label values are fully configurable and nothing would break if we change them
+- 
 
 
 ## Next tasks in line

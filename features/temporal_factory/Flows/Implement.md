@@ -8,14 +8,14 @@ related: "[[Pipeline flow]]"
 
 # Implement flow
 
-`ImplementWorkflow` (`factory/flows/implement.py`, Temporal type `JobWorkflow`, id `factory-job-<issue>`): one GitHub issue becomes a merged PR. Issues labeled `factory` run it (config `flows.implement.label`). It only composes shared steps from `factory/flows/steps/` (see [[Pipeline flow#Shared steps]]).
+`ImplementWorkflow` (`factory/flows/implement.py`, Temporal type `JobWorkflow`, id `factory-job-<issue key>`): one issue (GitHub or Linear) becomes a merged PR on GitHub. Issues labeled `factory` run it (config `flows.implement.label`). It only composes shared steps from `factory/flows/steps/` (see [[Pipeline flow#Shared steps]]).
 
 ## Stages
 
 ```mermaid
 flowchart TD
-    issue([GitHub issue labeled factory]) --> trigger{{"cli run &lt;n&gt; or FactoryQueueWorkflow<br/>queue: up to concurrency working jobs"}}
-    trigger --> setup[setup_job<br/>clone repo if missing, check issue open + labeled, issue.md]
+    issue([GitHub or Linear issue labeled factory]) --> trigger{{"cli run &lt;n&gt; or FactoryQueueWorkflow<br/>queue: up to concurrency working jobs"}}
+    trigger --> setup[setup_job<br/>clone TARGET_REPO if missing, refuse another repo's clone, labels exist, issue open + labeled, issue.md]
     setup --> intake[/"Intake agent (Opus)<br/>writes intake.md"/]
     intake -->|NEEDS-INFO| ask[comment + needs-info label]
     ask -->|"author_replied signal<br/>(CLI replied, or the queue on an author reply)"| restart[restart_intake] --> intake
@@ -29,7 +29,7 @@ flowchart TD
     subgraph round [Round: repeats up to max_rounds]
         build[/"Builder agent (Opus)<br/>commits, pushes, build.md"/] --> verify[verify_build]
         verify --> gate[run_gate<br/>checks_cmd + protected paths]
-        gate -->|PASS| pr[ensure_pr<br/>draft PR, once: first round whose gate passes]
+        gate -->|PASS| pr[ensure_pr<br/>draft PR, once: first round whose gate passes<br/>body Closes #n / Fixes TEAM-n]
         pr --> reviews[/"Reviewer agents in parallel<br/>round-N/review-&lt;lens&gt;.md"/]
     end
 
@@ -54,10 +54,11 @@ flowchart TD
 Parallelograms are Claude agents (Claude Agent SDK, prompts in `factory/prompts/`). Rectangles are deterministic activities.
 
 - **Trigger:** `FactoryQueueWorkflow` (`factory/flows/queue.py`) starts a job per labeled issue while fewer than `concurrency` jobs are working (`config.json`, default 3; waiting jobs don't count), and never while it tracks an open job for the issue under any flow. It also signals `author_replied` to needs-info jobs whose author (or the operator) replied, while under the cap.
+- **Linear:** the issue leaves the queue when the Linear GitHub integration moves it to Done on merge; the factory never changes Linear states.
 - **Cleanup:** every terminal stage reached after the worktree exists (merged via `sync_and_merge` or `pr_merged`, rejected from needs-human) runs `cleanup_worktree` through `FactoryWorkflow.finish`. The intake REJECT path returns before the worktree exists and runs no cleanup; a needs-info reject also happens before the worktree exists (its `finish` cleanup is a no-op apart from `git branch -D`).
 - **Intake REJECT** comments and removes the flow's trigger label (`flows.implement.label`, resolved by `edit_labels` from `LabelChange.remove_flow_label`, a `FlowName`; nothing is removed if the flow has no entry or label), not `labels.queue`.
 - `route_job` runs as a local activity and raises if intake's risk or a surface isn't in `config.json` (raised in `route()`, `factory/core/routing.py`).
-- The workflow fails (and reports `failed` to the queue) when an activity raises after its retries, e.g. `setup_job` on a closed or unlabeled issue or malformed agent output.
+- The workflow fails (and reports `failed` to the queue) when an activity raises after its retries, e.g. `setup_job` on a closed or unlabeled issue, or when `/data/repo` is a clone of another repo than `TARGET_REPO`, or malformed agent output.
 
 ## Reviewer routing
 

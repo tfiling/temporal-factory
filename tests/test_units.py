@@ -89,14 +89,16 @@ def test_cli_rejects_non_issue_driven_flow(cmd):
 
 
 def test_edit_labels_removes_the_flow_label(monkeypatch):
-    from factory.activities import github
-    from factory.core.config import Flow
+    from factory.activities import issues
+    from factory.activities.trackers import github
+    from factory.core.config import Flow, TrackerConfig
     from factory.core.models import FlowName, LabelChange
-    cfg = load_config().model_copy(update={"flows": {FlowName.IMPLEMENT: Flow(label="factory:impl")}})
+    cfg = load_config().model_copy(update={"flows": {FlowName.IMPLEMENT: Flow(label="factory:impl")},
+                                         "tracker": TrackerConfig()})
     calls = []
-    monkeypatch.setattr("factory.activities.github.load_config", lambda: cfg)
+    monkeypatch.setattr("factory.activities.issues.load_config", lambda: cfg)
     monkeypatch.setattr(github, "gh", lambda *a: calls.append(a))
-    github.edit_labels(LabelChange(5, remove_flow_label=FlowName.IMPLEMENT))
+    issues.edit_labels(LabelChange(5, remove_flow_label=FlowName.IMPLEMENT))
     assert calls == [("issue", "edit", "5", "--remove-label", "factory:impl")]
 
 
@@ -125,13 +127,14 @@ def test_cli_rejects_unknown_flow_and_lists_valid_names():
 
 @pytest.mark.parametrize("flows", [{}, {"ci-dry-run": {}}])  # flow has no entry / no label
 def test_edit_labels_skips_a_flow_without_a_label(monkeypatch, flows):
-    from factory.activities import github
+    from factory.activities import issues
+    from factory.activities.trackers import github
     from factory.core.models import FlowName, LabelChange, LabelKind
-    cfg = type(load_config()).model_validate(load_config().model_dump() | {"flows": flows})
+    cfg = type(load_config()).model_validate(load_config().model_dump() | {"flows": flows, "tracker": {}})
     calls = []
-    monkeypatch.setattr("factory.activities.github.load_config", lambda: cfg)
+    monkeypatch.setattr("factory.activities.issues.load_config", lambda: cfg)
     monkeypatch.setattr(github, "gh", lambda *a: calls.append(a))
-    github.edit_labels(LabelChange(5, remove=[LabelKind.NEEDS_HUMAN], remove_flow_label=FlowName.CI_DRY_RUN))
+    issues.edit_labels(LabelChange(5, remove=[LabelKind.NEEDS_HUMAN], remove_flow_label=FlowName.CI_DRY_RUN))
     assert calls == [("issue", "edit", "5", "--remove-label", cfg.labels.needs_human)]
 
 
@@ -155,5 +158,21 @@ def test_label_payloads_wire_compat():
         change, issue = await conv.decode(old, [LabelChange, QueueIssue])
         assert change.add[0] is LabelKind.NEEDS_INFO and change.remove[0] is LabelKind.NEEDS_HUMAN
         assert change.remove_flow_label is FlowName.CI_DRY_RUN and issue.flow is FlowName.IMPLEMENT
+
+    asyncio.run(go())
+
+
+def test_payloads_without_tracker_fields_decode():
+    import asyncio
+    from temporalio.converter import DataConverter
+    from factory.core.models import Job, QueueIssue
+
+    async def go():
+        conv = DataConverter.default
+        old = await conv.encode([{"id": "001-x", "issue": 1, "title": "x", "dir": "/d", "repo": "/r",
+                                  "worktree": "/w", "branch": "b", "base": "main", "max_rounds": 3},
+                                 {"number": 5, "needs_info": False, "replied": False}])
+        job, issue = await conv.decode(old, [Job, QueueIssue])
+        assert job.issue_ref == "" and issue.key == ""
 
     asyncio.run(go())

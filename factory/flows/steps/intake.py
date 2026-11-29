@@ -4,7 +4,7 @@ from temporalio import workflow
 
 with workflow.unsafe.imports_passed_through():
     from factory.activities.agents import run_intake
-    from factory.activities.github import comment_issue, edit_labels, restart_intake
+    from factory.activities.issues import comment_issue, edit_labels, restart_intake
     from factory.activities.human import reject_job
     from factory.core.models import AgentRequest, Comment, LabelChange, LabelKind, Stage, TextArgs
 

@@ -51,6 +51,7 @@ class Job:
     branch: str
     base: str
     max_rounds: int = 3
+    issue_ref: str = ""  # #12 | BAR-12; empty in jobs recorded before trackers
 
 
 @dataclass
@@ -162,6 +163,7 @@ class QueueIssue:
     needs_info: bool  # labeled factory:needs-info
     replied: bool  # the author or operator commented after the factory's last comment
     flow: FlowName = FlowName.IMPLEMENT  # picked from the issue's labels (config `flows`)
+    key: str = ""  # the issue's part of the workflow id; empty in recorded snapshots: means `number`
 
 
 @dataclass

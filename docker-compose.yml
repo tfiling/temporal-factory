@@ -77,6 +77,20 @@ services:
       TEMPORAL_ADDRESS: temporal:7233
     ports: ["8080:8080"]
 
+  # Throwaway Postgres for the target repo's tests (TEST_DATABASE_URL); each run creates its own database.
+  test-postgres:
+    image: postgres:19
+    environment:
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test
+    tmpfs:
+      - /var/lib/postgresql  # test data only: lost on restart
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U test"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+
   worker:
     build:
       context: .
@@ -85,9 +99,12 @@ services:
     restart: on-failure
     depends_on:
       temporal-namespace: { condition: service_completed_successfully }
+      test-postgres: { condition: service_healthy }
     env_file: .env
     environment:
       TEMPORAL_ADDRESS: temporal:7233
+      TEST_DATABASE_URL: postgres://test:test@test-postgres:5432/postgres
+      npm_config_store_dir: /data/pnpm-store  # same volume as the worktrees, so pnpm can hardlink
     volumes:
       - factory-data:/data
 

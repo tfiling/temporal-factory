@@ -3,7 +3,7 @@
 from temporalio import workflow
 
 with workflow.unsafe.imports_passed_through():
-    from factory.activities.github import edit_labels
+    from factory.activities.issues import edit_labels
     from factory.activities.human import escalate_job, reject_job, write_feedback
     from factory.core.models import EscalateArgs, LabelChange, LabelKind, Stage, TextArgs
 

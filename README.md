@@ -1,6 +1,6 @@
 # Temporal Factory
 
-A software factory built on [Temporal](https://temporal.io): durable workflows that take a GitHub issue labeled `factory`, produce code changes, and deliver them as a merged PR on the configured repo. It is a Temporal port of [`examples/software-factory-claude-code-v2`](examples/software-factory-claude-code-v2/README.md): workflow code replaces the LLM orchestrator, and each agent is an activity running Claude via the Claude Agent SDK.
+A software factory built on [Temporal](https://temporal.io): durable workflows that take an issue labeled `factory` (GitHub, or one Linear team), produce code changes, and deliver them as a merged PR on the configured repo. It is a Temporal port of [`examples/software-factory-claude-code-v2`](examples/software-factory-claude-code-v2/README.md): workflow code replaces the LLM orchestrator, and each agent is an activity running Claude via the Claude Agent SDK.
 
 `issue` → intake → route → spec → [build → gate → review]* → approve → merge
 
@@ -15,7 +15,7 @@ A software factory built on [Temporal](https://temporal.io): durable workflows t
 ## Run (Docker only)
 Shortcuts in `scripts/` (any directory): `up.sh` (build/restart), `test.sh` (tests the working tree, no rebuild), `dry-run.sh [base]`, `cli.sh <command>`. `dry-run.sh` and `cli.sh` start the worker if it's down and warn when it is behind the working tree (or the CLI image); only builds run from `scripts/` record the version. Underlying commands:
 ```
-cp .env.example .env        # CLAUDE_CODE_OAUTH_TOKEN (or ANTHROPIC_API_KEY), GH_TOKEN, TARGET_REPO
+cp .env.example .env        # CLAUDE_CODE_OAUTH_TOKEN (or ANTHROPIC_API_KEY), GH_TOKEN, TARGET_REPO, LINEAR_API_KEY (Linear only)
 docker compose up -d --build
 docker compose run --rm worker python -m factory.cli queue          # run every issue labeled `factory`
 docker compose run --rm worker python -m factory.cli queue-status   # jobs, stages, cost
@@ -23,9 +23,11 @@ docker compose run --rm worker python -m factory.cli run <issue>    # or run a s
 docker compose run --rm worker python -m factory.cli status <issue>  # issue commands take --flow <name> (default implement)
 docker compose run --rm worker python -m factory.cli dry-run [base] [--json]   # checks on up-to-date main, throwaway worktree
 docker compose run --rm worker pytest                                # tests the built image
+docker compose run --rm worker python -m factory.cli tracker-check   # tracker config, operator, labels
 echo "do X instead" | docker compose run --rm -T worker python -m factory.cli feedback <issue>   # also: reject (stdin); merged, replied (no text)
 ```
-- The queue polls GitHub every 60s, caps working jobs at `concurrency`, and nudges a needs-info job when the author (or the operator) replies.
+- The queue polls the tracker (`config.json` `tracker`) every 60s, caps working jobs at `concurrency`, and nudges a needs-info job when the author (or the operator) replies.
+- `<issue>` is `12`/`#12` on GitHub, `12`/`BAR-12` on Linear; Linear needs the factory labels and the Linear GitHub integration ([Pipeline flow](features/temporal_factory/Pipeline%20flow.md#Issue%20trackers)).
 - An escalated job (`needs-human`) waits for `feedback`, `reject`, or `merged`.
-- Temporal UI: http://localhost:8080. Checks run `checks_cmd` (default `bash /app/checks.sh`, which runs the target repo's npm or pytest tests); override with `FACTORY_CHECKS_CMD`.
-- Job state lives in the `factory-data` volume (`/data`, clone at `/data/repo`); `docker compose down -v` deletes it.
+- Temporal UI: http://localhost:8080. Checks run `checks_cmd` (default `bash /app/checks.sh`: the target repo's pnpm `test:all`, npm or pytest tests, with Postgres from the `test-postgres` service as `TEST_DATABASE_URL` and no Docker); override with `FACTORY_CHECKS_CMD`.
+- Job state lives in the `factory-data` volume (`/data`, clone at `/data/repo`); `docker compose down -v` deletes it. Jobs fail while `/data/repo` is a clone of another repo, so move it aside after changing `TARGET_REPO`.

@@ -11,12 +11,28 @@ The factory runs several **flows** (Temporal workflows) built from shared **step
 
 | Flow | Workflow (id) | Started by | Note |
 |---|---|---|---|
-| `implement` | `ImplementWorkflow`, type `JobWorkflow` (`factory-job-<issue>`) | issue label `factory`, or `cli run <issue>` | [[Implement]] |
+| `implement` | `ImplementWorkflow`, type `JobWorkflow` (`factory-job-<issue key>`) | issue label `factory` (GitHub or Linear), or `cli run <issue>` | [[Implement]] |
 | `ci-dry-run` | `CiDryRunWorkflow` (`factory-ci-dry-run-<UTC YYYYMMDD-HHMMSS>`) | `cli dry-run [base]` | [[CI dry run]] |
 
 ## Dispatch
 
-`FactoryQueueWorkflow` (`factory/flows/queue.py`) polls `list_queue_issues`, which lists open issues carrying any flow's `label` (`config.json` `flows`) and picks each issue's flow: the first entry in `flows` whose label the issue has. The queue starts that flow as a child workflow (`factory/flows/registry.py`: class and workflow id) while fewer than `concurrency` flows are working; waiting flows (`needs-info`, `needs-human`) don't count. The queue tracks at most one open job per issue across flows: if its labels now resolve to another flow while a tracked job is working or waiting, the queue logs a warning and starts nothing (author replies still go to the open job). Jobs started with `cli run` aren't tracked ([[One job per issue guard]]). To switch flows, let the first job end (merged, rejected or failed), then relabel. A failed poll (`list_queue_issues` raises after its retries, e.g. on an invalid `config.json`) is logged and nothing is dispatched until the next poll; issues whose flow the queue can't start are skipped with a warning. Flows started by the queue report back with the `job_state` signal (`FactoryWorkflow.notify`) when they start waiting, resume after human feedback, or end, keyed by workflow id (after an author reply the queue marks the job `resuming` itself); flows started from the CLI have no parent and don't report. The issue commands (`run`, `status`, `merged`, `replied`, `feedback`, `reject`) take `--flow <name>` to target an issue-driven flow by hand (default `implement`).
+`FactoryQueueWorkflow` (`factory/flows/queue.py`) polls `list_queue_issues`, which lists open issues from the configured tracker carrying any flow's `label` (`config.json` `flows`) and picks each issue's flow: the first entry in `flows` whose label the issue has. The queue starts that flow as a child workflow (`factory/flows/registry.py`: class and workflow id) while fewer than `concurrency` flows are working; waiting flows (`needs-info`, `needs-human`) don't count. The queue tracks at most one open job per issue across flows: if its labels now resolve to another flow while a tracked job is working or waiting, the queue logs a warning and starts nothing (author replies still go to the open job). Jobs started with `cli run` aren't tracked ([[One job per issue guard]]). To switch flows, let the first job end (merged, rejected or failed), then relabel. A failed poll (`list_queue_issues` raises after its retries, e.g. on an invalid `config.json`) is logged and nothing is dispatched until the next poll; issues whose flow the queue can't start are skipped with a warning. Flows started by the queue report back with the `job_state` signal (`FactoryWorkflow.notify`) when they start waiting, resume after human feedback, or end, keyed by workflow id (after an author reply the queue marks the job `resuming` itself); flows started from the CLI have no parent and don't report. The issue commands (`run`, `status`, `merged`, `replied`, `feedback`, `reject`) take `--flow <name>` to target an issue-driven flow by hand (default `implement`).
+
+## Issue trackers
+
+`config.json` `tracker` picks where issues come from: `{"kind": "github"}` (default) or `{"kind": "linear", "team": "BAR"}` with `LINEAR_API_KEY`; clone, PRs and merge always use GitHub.
+
+| | GitHub | Linear |
+|---|---|---|
+| Ref, `<issue>` argument | `#12`; `12` or `#12` | `BAR-12`; `12` or `BAR-12` |
+| Issue key (workflow id) | `12` | `BAR-12` |
+| Job folder, branch `factory/<id>` | `012-<slug>` | `bar-12-<slug>` |
+| PR body first line | `Closes #12` | `Fixes BAR-12` |
+
+- Factory comments: a hidden marker on GitHub; on Linear, the operator's comments starting with `### Factory` ([[Linear factory-comment detection]]).
+- A Linear issue leaves the queue when the Linear GitHub integration moves it to Done on merge; the factory never changes Linear states ([[Linear needs the GitHub integration]]).
+- Linear labels (`labels` and flow labels) must exist as team or workspace labels outside label groups; `cli tracker-check` checks them, the key and the team ([[Single Linear team]], [[One tracker per deployment]], [[Linear uploads]]).
+- Linear's GitHub issue sync mirrors issues, labels and comments both ways; clear open mirrors before switching `tracker` ([[Linear issue sync]]).
 
 ## Shared steps
 
@@ -42,12 +58,13 @@ flowchart LR
     subgraph worker [worker container]
         orch["orchestration queue<br/>flows (registry), FactoryQueueWorkflow, route_job"]
         agents["agents queue<br/>intake, spec-writer, builder, reviewer, approver"]
-        git["git queue<br/>setup_job, setup_dry_run, comment_issue, edit_labels, ensure_pr, list_queue_issues,<br/>restart_intake, create_worktree, verify_build, run_gate,<br/>sync_and_merge, cleanup_worktree,<br/>escalate_job, write_feedback, reject_job"]
+        git["git queue<br/>setup_job, comment_issue, edit_labels, list_queue_issues, restart_intake (via tracker),<br/>setup_dry_run, ensure_pr, create_worktree, verify_build, run_gate,<br/>sync_and_merge, cleanup_worktree,<br/>escalate_job, write_feedback, reject_job"]
     end
 
     orch --> agents & git
     agents -->|Agent SDK| claude[(Claude API)]
     git -->|gh CLI| github[(GitHub target repo)]
+    git -->|GraphQL| linear[(Linear team)]
     agents & git --> data[("/data volume<br/>repo/, repo/.worktrees/id, jobs/id/")]
 ```
 

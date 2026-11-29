@@ -18,4 +18,5 @@ deterministic: no IO, no wall-clock time or random (use `workflow.now()`), only 
   other flow modules normally so the sandbox checks them. It doesn't check passed-through code: from activities take
   only activity references, from core only types and pure functions.
 - Don't change the activity order of an existing flow or step without a `workflow.patched` gate: waiting runs
-  must replay. `implement` keeps type name `JobWorkflow`, id `factory-job-<issue>` and its `int` input.
+  must replay. `implement` keeps type name `JobWorkflow`, id `factory-job-<issue key>`
+  (`<n>` on GitHub, `<TEAM>-<n>` on Linear, from `QueueIssue.key` / `issue_key`) and its `int` input.

@@ -2,6 +2,7 @@
   python -m factory.cli queue                     start the queue: runs every issue labeled `factory`
   python -m factory.cli queue-status              jobs, stages and cost
   python -m factory.cli run <issue>               run one issue without the queue
+  python -m factory.cli tracker-check             check the tracker: config, operator, labels
   python -m factory.cli dry-run [base] [--json]   run the checks on up-to-date base in a throwaway worktree; waits
                                                   (--json: print {workflow_id, stage, job_dir, report} on stdout)
   ... [--flow <name>]                             any issue command: target a flow other than `implement`
@@ -10,6 +11,7 @@
   python -m factory.cli replied <issue>           nudge a needs-info job (the queue does this itself)
   echo "text" | python -m factory.cli feedback <issue>   send an escalated job back to the builder
   echo "why"  | python -m factory.cli reject <issue>     reject a job waiting for a human
+<issue>: 12 or #12 (GitHub), 12 or BAR-12 (Linear, with the configured team key)
 (from Docker: docker compose run --rm -T worker python -m factory.cli ...)
 """
 
@@ -21,6 +23,9 @@ from datetime import datetime, timezone
 
 from temporalio.client import Client
 
+from factory.activities.trackers import get_tracker
+from factory.core.config import load_config
+from factory.core.issues import configured_labels, issue_key, parse_issue_arg
 from factory.core.models import ORCHESTRATION_QUEUE, DryRunInput, FlowName, QueueInput
 from factory.flows.base import FactoryWorkflow
 from factory.flows.queue import QUEUE_ID, FactoryQueueWorkflow
@@ -44,10 +49,19 @@ async def main(argv: list[str]) -> None:
         if not FLOWS[flow].issue_driven:
             sys.exit(f"flow {flow.value!r} is not issue-driven; issue commands take: "
                      f"{', '.join(n.value for n, f in FLOWS.items() if f.issue_driven)}")
-    if not (argv and ((len(argv) == 1 and argv[0] in {"queue", "queue-status"})
+    if not (argv and ((len(argv) == 1 and argv[0] in {"queue", "queue-status", "tracker-check"})
                       or (len(argv) == 2 and argv[0] in COMMANDS)
                       or (len(argv) <= 2 and argv[0] == "dry-run"))):
         sys.exit(__doc__)
+    if argv[0] == "tracker-check":
+        tracker_check()
+        return
+    if argv[0] in COMMANDS:  # reject a bad <issue> before connecting
+        cfg = load_config()
+        try:
+            issue = parse_issue_arg(cfg, argv[1])
+        except ValueError as e:
+            sys.exit(str(e))
     client = await Client.connect(os.environ.get("TEMPORAL_ADDRESS", "localhost:7233"))
     if argv[0] == "dry-run":
         await dry_run(client, argv[1] if len(argv) == 2 else None, as_json)
@@ -60,8 +74,8 @@ async def main(argv: list[str]) -> None:
     if argv[0] == "queue-status":
         print(await client.get_workflow_handle(QUEUE_ID).query(FactoryQueueWorkflow.status))
         return
-    cmd, issue = argv[0], int(argv[1])
-    wf_id = workflow_id(flow, issue)
+    cmd = argv[0]
+    wf_id = workflow_id(flow, issue_key(cfg, issue))
     handle = client.get_workflow_handle(wf_id)
     if cmd == "run":
         await client.start_workflow(FLOWS[flow].workflow.run, issue, id=wf_id, task_queue=ORCHESTRATION_QUEUE)
@@ -78,6 +92,22 @@ async def main(argv: list[str]) -> None:
             sys.exit(f"{cmd}: no text on stdin")
         await handle.signal(FactoryWorkflow.human_feedback if cmd == "feedback" else FactoryWorkflow.reject, text)
         print(f"sent {cmd} to {wf_id}")
+
+
+def tracker_check() -> None:
+    """One line per check; exits 1 if any fails."""
+    try:
+        cfg = load_config()
+        tracker = get_tracker(cfg)
+        print(f"tracker: {tracker.describe()}")
+        print(f"operator: {tracker.current_user()[1]}")
+        status = tracker.label_status(configured_labels(cfg))
+    except Exception as e:  # report the reason, not a traceback
+        sys.exit(f"tracker-check failed: {e}")
+    for name, where in status.items():
+        print(f"label {name}: {'MISSING' if where is None else 'ok' if where == 'ok' else f'ok ({where})'}")
+    if None in status.values():
+        sys.exit(1)
 
 
 async def dry_run(client: Client, base: str | None, as_json: bool = False) -> None:

@@ -5,14 +5,17 @@ from pathlib import Path
 
 from temporalio import activity
 
-from factory.activities.github import MARKER, current_user, gh
+from factory.activities.github import gh
+from factory.activities.trackers import Tracker, get_tracker
+from factory.activities.trackers.github import MARKER
 from factory.core.config import load_config
+from factory.core.issues import mention
 from factory.core.models import EscalateArgs, TextArgs
 from factory.core.shell import run
 
 
-def _comment(number: int, kind: str, body: str) -> None:
-    gh(kind, "comment", str(number), "--body", f"{MARKER}\n{body}")
+def _operator(tracker: Tracker) -> str:
+    return mention(tracker.source, tracker.current_user()[1])
 
 
 @activity.defn
@@ -21,13 +24,15 @@ def escalate_job(a: EscalateArgs) -> None:
     if a.write_decision:
         (Path(a.job.dir) / "decision.md").write_text(f"ESCALATE\n\n## Why\n{a.why}\n")
     body = f"### Factory: needs a human\n\n{a.why}"
+    cfg = load_config()
+    tracker = get_tracker(cfg)
     if a.pr:
         if _is_draft(a.pr):
             gh("pr", "ready", str(a.pr))
-        _comment(a.pr, "pr", body)
+        gh("pr", "comment", str(a.pr), "--body", f"{MARKER}\n{body}")
     else:
-        _comment(a.job.issue, "issue", body)
-    gh("issue", "edit", str(a.job.issue), "--add-label", load_config().labels.needs_human)
+        tracker.comment(a.job.issue, body)
+    tracker.edit_labels(a.job.issue, [cfg.labels.needs_human], [])
 
 
 def _is_draft(pr: int) -> bool:
@@ -37,24 +42,27 @@ def _is_draft(pr: int) -> bool:
 @activity.defn
 def write_feedback(a: TextArgs) -> int:
     """Save a human's feedback as feedback-<k>.md, clear the needs-human label, return k."""
+    cfg = load_config()
+    tracker = get_tracker(cfg)
     d = Path(a.job.dir)
     k = len(list(d.glob("feedback-*.md"))) + 1
     path = d / f"feedback-{k}.md"
     if not path.exists():  # idempotent on retry
-        path.write_text(f"# Feedback {k}\n\nFrom @{current_user()} after the job escalated.\n\n{a.text.strip()}\n")
-    gh("issue", "edit", str(a.job.issue), "--remove-label", load_config().labels.needs_human)
+        path.write_text(f"# Feedback {k}\n\nFrom {_operator(tracker)} after the job escalated.\n\n{a.text.strip()}\n")
+    tracker.edit_labels(a.job.issue, [], [cfg.labels.needs_human])
     return k
 
 
 @activity.defn
 def reject_job(a: TextArgs) -> None:
     """Write rejection.md, comment, drop the labels, close the PR and delete the branch."""
-    labels = load_config().labels
+    cfg = load_config()
+    tracker = get_tracker(cfg)
+    labels = cfg.labels
     (Path(a.job.dir) / "rejection.md").write_text(
-        f"REJECTED\n\nBy @{current_user()} while the job was waiting.\n\n{a.text.strip()}\n")
-    _comment(a.job.issue, "issue", f"### Factory: rejected\n\n{a.text.strip()}")
-    gh("issue", "edit", str(a.job.issue), "--remove-label",
-       f"{labels.queue},{labels.needs_info},{labels.needs_human}")
+        f"REJECTED\n\nBy {_operator(tracker)} while the job was waiting.\n\n{a.text.strip()}\n")
+    tracker.comment(a.job.issue, f"### Factory: rejected\n\n{a.text.strip()}")
+    tracker.edit_labels(a.job.issue, [], [labels.queue, labels.needs_info, labels.needs_human])
     if a.pr:
         gh("pr", "close", str(a.pr))
         run(["git", "push", "origin", "--delete", a.job.branch], cwd=a.job.repo, check=False)

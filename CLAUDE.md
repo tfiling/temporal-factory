@@ -18,7 +18,7 @@ Temporal port of the v2 software factory in `examples/software-factory-claude-co
 - `factory/flows/` — workflows composed from shared steps; see its CLAUDE.md. Diagrams: `features/temporal_factory/Pipeline flow.md` (index) and `Flows/`
 - `factory/prompts/` — agent prompts copied from the example; keep in sync with intent, not text
 - `scripts/` — host shortcuts for common Docker commands; shared helpers in `lib.sh`
-- `factory/config.json` — routing, models, labels, checks command, flows (label → flow)
+- `factory/config.json` — tracker, routing, models, labels, checks command, flows (label → flow)
 
 ## Rules
 - Any change to a flow or shared step (stages, agents, activities, queues, routing, job artifacts) must update its note in `features/temporal_factory/Flows/` and, for shared parts, `Pipeline flow.md` in the same change.

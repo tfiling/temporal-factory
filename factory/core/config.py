@@ -1,7 +1,8 @@
 import os
 from pathlib import Path
+from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, model_validator
 
 from factory.core.models import FlowName
 
@@ -22,7 +23,24 @@ class Flow(BaseModel):
     label: str | None = None  # issues with this label run this flow (first match in `flows` order)
 
 
+class TrackerConfig(BaseModel):
+    """Where work items come from. Code, PRs and merges always use GitHub."""
+    kind: Literal["github", "linear"] = "github"
+    team: str | None = None  # Linear team key (the prefix in BAR-12)
+
+    @model_validator(mode="after")
+    def _team_matches_kind(self):
+        if self.kind == "linear":
+            if not self.team:
+                raise ValueError("tracker.team is required when tracker.kind is linear")
+            self.team = self.team.upper()
+        elif self.team is not None:
+            raise ValueError("tracker.team is only valid when tracker.kind is linear")
+        return self
+
+
 class FactoryConfig(BaseModel):
+    tracker: TrackerConfig = TrackerConfig()
     ports: Ports = Ports()
     concurrency: int = 3
     max_rounds: int = 3

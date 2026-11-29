@@ -49,7 +49,7 @@ The Temporal-specific choices in the factory, with where each lives in the code.
 
 | Decision | Where | Why |
 |---|---|---|
-| Singleton `FactoryQueueWorkflow` (ID `factory-queue`) polling GitHub every 60s | `queue.py`, `QueueInput.poll_seconds` (`core/models.py`) | Per the module docstring, a port of v2's `cmd_queue` (not checked against the example here). A `poke` signal skips the wait; nothing in the repo sends it, so it is sent by hand (UI or `temporal` CLI). |
+| Singleton `FactoryQueueWorkflow` (ID `factory-queue`) polling the issue tracker every 60s | `queue.py`, `QueueInput.poll_seconds` (`core/models.py`) | Per the module docstring, a port of v2's `cmd_queue` (not checked against the example here). A `poke` signal skips the wait; nothing in the repo sends it, so it is sent by hand (UI or `temporal` CLI). |
 | A failed poll doesn't fail the queue | `queue.py` (`except ActivityError`) | `list_queue_issues` failing after its retries (e.g. invalid `config.json`) is logged; nothing is dispatched until the next poll. |
 | Jobs are child workflows with `ParentClosePolicy.ABANDON` | `queue.py` `start_child_workflow` | Restarting or terminating the queue doesn't kill running jobs. |
 | `WorkflowIDReusePolicy.ALLOW_DUPLICATE_FAILED_ONLY` | same | A failed job can be retried by the queue. Merged or rejected issues aren't rerun. |

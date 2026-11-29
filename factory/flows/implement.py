@@ -1,4 +1,4 @@
-"""ImplementWorkflow: one GitHub issue → merged PR.
+"""ImplementWorkflow: one issue (GitHub or Linear) → merged PR.
 
 intake → route → spec → [build → gate → review]* → approve → merge, with escalation to a human
 (signals: human_feedback, reject, pr_merged). Ported from the v2 state machine in factory/bin/job.
@@ -8,7 +8,7 @@ Keep features/temporal_factory/Flows/Implement.md in sync with any change here.
 from temporalio import workflow
 
 with workflow.unsafe.imports_passed_through():
-    from factory.activities.github import setup_job
+    from factory.activities.issues import setup_job
     from factory.core.models import FlowName, Stage
 
 from factory.flows.base import FactoryWorkflow

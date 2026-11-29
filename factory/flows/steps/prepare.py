@@ -7,7 +7,7 @@ from temporalio import workflow
 with workflow.unsafe.imports_passed_through():
     from factory.activities.agents import run_spec_writer
     from factory.activities.git import create_worktree
-    from factory.activities.github import comment_issue
+    from factory.activities.issues import comment_issue
     from factory.activities.routing import route_job
     from factory.core.models import AgentRequest, Comment, Stage
 

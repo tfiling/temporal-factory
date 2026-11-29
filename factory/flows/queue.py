@@ -14,7 +14,7 @@ from temporalio.exceptions import ActivityError, TemporalError, WorkflowAlreadyS
 from temporalio.workflow import ParentClosePolicy
 
 with workflow.unsafe.imports_passed_through():
-    from factory.activities.github import list_queue_issues
+    from factory.activities.issues import list_queue_issues
     from factory.core.models import (GIT_QUEUE, ORCHESTRATION_QUEUE, FlowName, JobState, QueueInput, QueueSnapshot,
                                      Stage)
 
@@ -74,7 +74,7 @@ class FactoryQueueWorkflow:
                     workflow.logger.warning("issue #%s: flow %s can't be started by the queue; skipped",
                                             issue.number, issue.flow)
                     continue
-                key = workflow_id(issue.flow, issue.number)
+                key = workflow_id(issue.flow, issue.key or issue.number)
                 current = next((k for k, j in self.jobs.items() if j.issue == issue.number), key)
                 if current != key:  # relabeled mid-job: the first job keeps the issue until it ends
                     workflow.logger.warning("issue #%s: now matches flow %s but %s is still open; not starting",

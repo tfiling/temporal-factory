@@ -105,3 +105,22 @@ async def test_queue_starts_no_second_job_for_an_issue_that_matches_another_flow
     status = await run_queue(activities(concurrency=3, issues=[1, 2, 3, 4]), jobs={job.workflow_id: job})
     assert STATE["merged"] == 3 and STATE["intakes"] == 3  # #2-4 ran, #1 got no second workflow
     assert list(status["jobs"]) == ["factory-other-1"]
+
+
+@pytest.mark.parametrize("key,child", [("BAR-5", "factory-job-BAR-5"), ("", "factory-job-5")])
+async def test_queue_names_the_child_after_the_issue_key(key, child):
+    STATE.update(running=0, max=0, intakes=0, merged=0, polls=0)
+    acts = activities(concurrency=1, issues=[], extra=[QueueIssue(5, False, False, key=key)])
+    async with await WorkflowEnvironment.start_local() as env:
+        async with (Worker(env.client, task_queue=ORCHESTRATION_QUEUE,
+                           workflows=[ImplementWorkflow, FactoryQueueWorkflow], activities=acts),
+                    Worker(env.client, task_queue=AGENTS_QUEUE, activities=acts),
+                    Worker(env.client, task_queue=GIT_QUEUE, activities=acts)):
+            queue = await env.client.start_workflow(FactoryQueueWorkflow.run, QueueInput(poll_seconds=0.1), id="q",
+                                                    task_queue=ORCHESTRATION_QUEUE)
+            for _ in range(100):
+                if STATE["merged"]:
+                    break
+                await asyncio.sleep(0.1)
+            assert (await env.client.get_workflow_handle(child).describe()).id == child
+            await queue.terminate()

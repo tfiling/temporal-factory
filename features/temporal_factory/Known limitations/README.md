@@ -11,6 +11,14 @@ Tech debt, gaps and limitations, one note each. One line per note here; add a li
 - [[Fixed model per role]] — no fallback model for each role.
 - [[Config requires flows]] — a config without a `flows` section, or with an unknown flow name, doesn't load.
 
+## Issue trackers
+- [[Single Linear team]] — one team per deployment.
+- [[One tracker per deployment]] — no mixed queue; drain the queue before switching `tracker`.
+- [[Linear factory-comment detection]] — an operator comment starting with `### Factory` is taken for the factory's.
+- [[Linear needs the GitHub integration]] — without it, merged issues stay open and labeled; close them by hand.
+- [[Linear uploads]] — agents can't open `uploads.linear.app` links.
+- [[Linear issue sync]] — two-way sync mirrors issues, labels and comments; clear open mirrors before switching `tracker`.
+
 ## Hosts, mounts and git
 - [[Linux support]] — only macOS with Docker Desktop is tested; once the target repo is bind-mounted, Linux gaps (uid/ownership, `safe.directory`, SELinux, worktree paths) apply.
 - [[worktree paths on the mounted repo]] — once the target repo is bind-mounted, job worktrees are registered under container paths (`/data/repo/.worktrees/...`), so host-side `git worktree prune` can delete live ones, and `cleanup_worktree` deletes `factory/*` branches in the host checkout.
