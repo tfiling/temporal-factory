@@ -7,7 +7,7 @@ GIT_QUEUE = "factory-git"
 
 
 class Stage(str, Enum):
-    """Job stage. A str enum with the exact historical values, so it serializes as a plain string."""
+    """Job stage. A str enum, so it serializes as a plain string."""
     STARTING = "starting"
     INTAKE = "intake"
     NEEDS_INFO = "needs-info"
@@ -51,7 +51,7 @@ class Job:
     branch: str
     base: str
     max_rounds: int = 3
-    issue_ref: str = ""  # #12 | BAR-12; empty in jobs recorded before trackers
+    issue_ref: str = ""  # #12 | BAR-12; empty when the flow has no issue (CI dry run)
 
 
 @dataclass
@@ -74,7 +74,7 @@ class AgentRequest:
 class ReviewResult:
     lens: str
     verdict: str  # PASS | CHANGES
-    cost_usd: float = 0.0
+    cost_usd: float
 
 
 @dataclass
@@ -91,21 +91,21 @@ class IntakeResult:
     surfaces: list[str]
     rescoped: bool
     body: str
-    agent: AgentResult = field(default_factory=AgentResult)
+    agent: AgentResult
 
 
 @dataclass
 class BuildResult:
     status: str  # READY | BLOCKED
     blocked: str
-    agent: AgentResult = field(default_factory=AgentResult)
+    agent: AgentResult
 
 
 @dataclass
 class DecisionResult:
     decision: str  # APPROVE | ESCALATE
     body: str  # everything below the first line of decision.md
-    agent: AgentResult = field(default_factory=AgentResult)
+    agent: AgentResult
 
 
 @dataclass
@@ -162,8 +162,8 @@ class QueueIssue:
     number: int
     needs_info: bool  # labeled factory:needs-info
     replied: bool  # the author or operator commented after the factory's last comment
-    flow: FlowName = FlowName.IMPLEMENT  # picked from the issue's labels (config `flows`)
-    key: str = ""  # the issue's part of the workflow id; empty in recorded snapshots: means `number`
+    key: str  # the issue's part of the workflow id: `12` on GitHub, `BAR-12` on Linear
+    flow: FlowName  # picked from the issue's labels (config `flows`)
 
 
 @dataclass
@@ -177,8 +177,8 @@ class JobState:
     """Sent by a flow to the queue whenever it starts waiting, resumes or ends."""
     issue: int
     stage: Stage
+    workflow_id: str
     cost_usd: float = 0.0
-    workflow_id: str = ""  # empty in states sent before flows existed: means factory-job-<issue>
 
 
 @dataclass

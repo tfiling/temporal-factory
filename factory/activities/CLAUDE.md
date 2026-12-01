@@ -7,4 +7,4 @@ raise a non-retryable `ApplicationError` only for malformed agent output or inpu
   `tracker`); repo and PR IO stays in `github.py`. A new tracker implements `Tracker` in `trackers/__init__.py`.
 - Activities are flow-agnostic: they take a `Job`/request dataclass and don't branch on the flow. Flow-specific
   behaviour comes from config or the prompt (`LabelChange.remove_flow_label` names a flow only to look up its label).
-- Changing an activity's result dataclass: add fields with defaults so recorded histories still decode.
+- Change activity input/result dataclasses freely (no defaults kept for old payloads): workflows are drained before deploys.

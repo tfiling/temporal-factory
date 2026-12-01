@@ -28,20 +28,17 @@ def test_parsing(tmp_path):
     assert body_after_header(f).startswith("## Scope")
 
 
-def test_stage_wire_compat():
-    """JobState round-trips through the Temporal data converter with plain-string stages."""
+def test_job_state_round_trip():
+    """JobState decodes back with its Stage enum."""
     import asyncio
     from temporalio.converter import DataConverter
     from factory.core.models import JobState, Stage
 
     async def go():
         conv = DataConverter.default
-        payloads = await conv.encode([JobState(7, Stage.NEEDS_HUMAN, 1.5)])
-        assert b'"needs-human"' in payloads[0].data
+        payloads = await conv.encode([JobState(7, Stage.NEEDS_HUMAN, "factory-job-7", 1.5)])
         (state,) = await conv.decode(payloads, [JobState])
         assert state.stage is Stage.NEEDS_HUMAN
-        old = await conv.encode([{"issue": 7, "stage": "merged", "cost_usd": 0.0}])
-        assert (await conv.decode(old, [JobState]))[0].stage is Stage.MERGED
 
     asyncio.run(go())
 
@@ -60,14 +57,7 @@ def test_configured_flows_are_registered():
     from factory.core.models import FlowName
     from factory.flows.registry import FLOWS, workflow_id
     assert set(load_config().flows) <= set(FLOWS) == set(FlowName)
-    assert workflow_id(FlowName.IMPLEMENT, 7) == "factory-job-7"  # in-flight runs and the CLI rely on it
-
-
-def test_queue_keys_legacy_job_states_by_workflow_id():
-    from factory.core.models import JobState, Stage
-    from factory.flows.queue import _key
-    assert _key(JobState(7, Stage.BUILD)) == "factory-job-7"
-    assert _key(JobState(7, Stage.BUILD, workflow_id="factory-x-7")) == "factory-x-7"
+    assert workflow_id(FlowName.IMPLEMENT, 7) == "factory-job-7"  # the CLI relies on it
 
 
 def test_config_rejects_label_on_non_issue_driven_flow():
@@ -144,35 +134,17 @@ def test_label_kinds_match_config_labels():
     assert {k.value for k in LabelKind} == set(Labels.model_fields)
 
 
-def test_label_payloads_wire_compat():
-    """Payloads recorded with plain strings decode into enums."""
+def test_label_payloads_round_trip():
+    """Enum fields decode back into enums."""
     import asyncio
     from temporalio.converter import DataConverter
     from factory.core.models import FlowName, LabelChange, LabelKind, QueueIssue
 
     async def go():
         conv = DataConverter.default
-        old = await conv.encode([{"number": 5, "add": ["needs_info"], "remove": ["needs_human"],
-                                  "remove_flow_label": "ci-dry-run"},
-                                 {"number": 5, "needs_info": False, "replied": False, "flow": "implement"}])
-        change, issue = await conv.decode(old, [LabelChange, QueueIssue])
-        assert change.add[0] is LabelKind.NEEDS_INFO and change.remove[0] is LabelKind.NEEDS_HUMAN
-        assert change.remove_flow_label is FlowName.CI_DRY_RUN and issue.flow is FlowName.IMPLEMENT
-
-    asyncio.run(go())
-
-
-def test_payloads_without_tracker_fields_decode():
-    import asyncio
-    from temporalio.converter import DataConverter
-    from factory.core.models import Job, QueueIssue
-
-    async def go():
-        conv = DataConverter.default
-        old = await conv.encode([{"id": "001-x", "issue": 1, "title": "x", "dir": "/d", "repo": "/r",
-                                  "worktree": "/w", "branch": "b", "base": "main", "max_rounds": 3},
-                                 {"number": 5, "needs_info": False, "replied": False}])
-        job, issue = await conv.decode(old, [Job, QueueIssue])
-        assert job.issue_ref == "" and issue.key == ""
+        sent = [LabelChange(5, [LabelKind.NEEDS_INFO], [LabelKind.NEEDS_HUMAN], FlowName.CI_DRY_RUN),
+                QueueIssue(5, False, False, "5", FlowName.IMPLEMENT)]
+        payloads = await conv.encode(sent)
+        assert await conv.decode(payloads, [LabelChange, QueueIssue]) == sent
 
     asyncio.run(go())

@@ -16,6 +16,4 @@
 
 ## Next tasks in line
 - [[Choose a CLI library]]
-- Clear incompatible history in postgres:
-  @workflow.defn(name="JobWorkflow")  # historical type name: in-flight runs and the queue use it
 - Reduce optional values type hints

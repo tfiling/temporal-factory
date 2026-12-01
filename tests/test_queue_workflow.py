@@ -30,7 +30,8 @@ def activities(concurrency: int, issues: list[int], fail_polls: int = 0, extra=(
         STATE["polls"] += 1
         if STATE["polls"] <= fail_polls:
             raise ApplicationError("config.json: unknown flow", non_retryable=True)
-        return QueueSnapshot([*extra, *(QueueIssue(n, False, False) for n in issues)], concurrency)
+        queued = [QueueIssue(n, False, False, str(n), FlowName.IMPLEMENT) for n in issues]
+        return QueueSnapshot([*extra, *queued], concurrency)
 
     @activity.defn(name="setup_job")
     async def setup_job(issue: int) -> Job:
@@ -58,8 +59,8 @@ def activities(concurrency: int, issues: list[int], fail_polls: int = 0, extra=(
         rec("route_job", {"code": "haiku"}), rec("comment_issue", None), rec("edit_labels", None),
         rec("create_worktree", None), rec("run_spec_writer", AgentResult()), rec("verify_build", ""),
         rec("run_gate", GateResult("PASS", "abc", 0, [])), rec("ensure_pr", PrInfo(7, "https://x/pull/7")),
-        rec("run_reviewer", ReviewResult("code", "PASS")),
-        rec("run_approver", DecisionResult("APPROVE", "")), rec("sync_and_merge", MergeResult(True)),
+        rec("run_reviewer", ReviewResult("code", "PASS", 0.0)),
+        rec("run_approver", DecisionResult("APPROVE", "", AgentResult())), rec("sync_and_merge", MergeResult(True)),
     ]
 
 
@@ -93,7 +94,7 @@ async def test_queue_runs_each_issue_once_within_the_concurrency_cap():
 async def test_queue_survives_failed_polls_and_skips_flows_it_cannot_start():
     STATE.update(running=0, max=0, intakes=0, merged=0, polls=0)
     status = await run_queue(activities(concurrency=3, issues=[1, 2], fail_polls=2,
-                                        extra=[QueueIssue(9, False, False, FlowName.CI_DRY_RUN)]))
+                                        extra=[QueueIssue(9, False, False, "9", FlowName.CI_DRY_RUN)]))
     assert STATE["polls"] > 3 and STATE["merged"] == 2 and STATE["intakes"] == 2  # #9 never started
     assert status["jobs"] == {}
 
@@ -101,16 +102,16 @@ async def test_queue_survives_failed_polls_and_skips_flows_it_cannot_start():
 @pytest.mark.parametrize("stage", [Stage.BUILD, Stage.NEEDS_HUMAN])
 async def test_queue_starts_no_second_job_for_an_issue_that_matches_another_flow(stage):
     STATE.update(running=0, max=0, intakes=0, merged=0, polls=0)
-    job = JobState(1, stage, workflow_id="factory-other-1")  # opened under the flow the issue had before
+    job = JobState(1, stage, "factory-other-1")  # opened under the flow the issue had before
     status = await run_queue(activities(concurrency=3, issues=[1, 2, 3, 4]), jobs={job.workflow_id: job})
     assert STATE["merged"] == 3 and STATE["intakes"] == 3  # #2-4 ran, #1 got no second workflow
     assert list(status["jobs"]) == ["factory-other-1"]
 
 
-@pytest.mark.parametrize("key,child", [("BAR-5", "factory-job-BAR-5"), ("", "factory-job-5")])
+@pytest.mark.parametrize("key,child", [("BAR-5", "factory-job-BAR-5"), ("5", "factory-job-5")])
 async def test_queue_names_the_child_after_the_issue_key(key, child):
     STATE.update(running=0, max=0, intakes=0, merged=0, polls=0)
-    acts = activities(concurrency=1, issues=[], extra=[QueueIssue(5, False, False, key=key)])
+    acts = activities(concurrency=1, issues=[], extra=[QueueIssue(5, False, False, key, FlowName.IMPLEMENT)])
     async with await WorkflowEnvironment.start_local() as env:
         async with (Worker(env.client, task_queue=ORCHESTRATION_QUEUE,
                            workflows=[ImplementWorkflow, FactoryQueueWorkflow], activities=acts),

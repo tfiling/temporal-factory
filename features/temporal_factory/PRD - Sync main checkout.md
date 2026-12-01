@@ -14,7 +14,7 @@ related: "[[PRD - Mount target repo]]"
 With the target repo mounted ([[PRD - Mount target repo]]), intake reads the main checkout at `/data/repo`. That checkout must be a clean, current `main`, not whatever the developer left checked out. Today nothing updates it before intake: no fetch happens before intake at all. The fetches that exist (`create_worktree` `fetch origin <base>` in `git.py`, which runs after intake; `verify_build` `fetch origin <branch>` in `git.py`; `sync_and_merge` `fetch origin <base>` in `merge.py`) only update remote-tracking refs, never the local `main` branch or its files.
 
 ## Goal
-Add a step early in the `implement` flow (`ImplementWorkflow`, type `JobWorkflow`), before intake, that brings the main checkout's `main` up to date with `origin/main`.
+Add a step early in the `implement` flow (`ImplementWorkflow`), before intake, that brings the main checkout's `main` up to date with `origin/main`.
 
 ## Requirements
 - **R1** New activity `sync_main` on the git queue, called right after `setup_job` and before intake. It runs `git fetch origin main` and then `git merge --ff-only origin/main` in `/data/repo`. It must be idempotent and fast-forward only.

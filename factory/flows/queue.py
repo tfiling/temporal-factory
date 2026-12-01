@@ -15,7 +15,7 @@ from temporalio.workflow import ParentClosePolicy
 
 with workflow.unsafe.imports_passed_through():
     from factory.activities.issues import list_queue_issues
-    from factory.core.models import (GIT_QUEUE, ORCHESTRATION_QUEUE, FlowName, JobState, QueueInput, QueueSnapshot,
+    from factory.core.models import (GIT_QUEUE, ORCHESTRATION_QUEUE, JobState, QueueInput, QueueSnapshot,
                                      Stage)
 
 from factory.flows.registry import FLOWS, workflow_id
@@ -23,10 +23,6 @@ from factory.flows.registry import FLOWS, workflow_id
 TERMINAL = {Stage.MERGED, Stage.REJECTED, Stage.FAILED, Stage.PASSED, Stage.CHECKS_FAILED}
 WAITING = {Stage.NEEDS_INFO, Stage.NEEDS_HUMAN}
 QUEUE_ID = "factory-queue"
-
-
-def _key(state: JobState) -> str:
-    return state.workflow_id or workflow_id(FlowName.IMPLEMENT, state.issue)
 
 
 @workflow.defn(name="FactoryQueueWorkflow")
@@ -37,7 +33,7 @@ class FactoryQueueWorkflow:
 
     @workflow.signal
     def job_state(self, state: JobState) -> None:
-        key = _key(state)
+        key = state.workflow_id
         if state.stage in TERMINAL:
             self.jobs.pop(key, None)
         else:
@@ -57,7 +53,7 @@ class FactoryQueueWorkflow:
 
     @workflow.run
     async def run(self, inp: QueueInput) -> None:
-        self.jobs = {_key(s): s for s in inp.jobs.values()}  # older runs keyed jobs by issue
+        self.jobs = dict(inp.jobs)
         while True:
             snap: QueueSnapshot | None
             try:
@@ -74,7 +70,7 @@ class FactoryQueueWorkflow:
                     workflow.logger.warning("issue #%s: flow %s can't be started by the queue; skipped",
                                             issue.number, issue.flow)
                     continue
-                key = workflow_id(issue.flow, issue.key or issue.number)
+                key = workflow_id(issue.flow, issue.key)
                 current = next((k for k, j in self.jobs.items() if j.issue == issue.number), key)
                 if current != key:  # relabeled mid-job: the first job keeps the issue until it ends
                     workflow.logger.warning("issue #%s: now matches flow %s but %s is still open; not starting",
@@ -83,8 +79,8 @@ class FactoryQueueWorkflow:
                 if issue.needs_info and issue.replied and self._working() < concurrency:
                     try:
                         await workflow.get_external_workflow_handle(key).signal("author_replied")
-                        self.jobs[key] = JobState(issue.number, Stage.RESUMING, self.jobs[key].cost_usd
-                                                  if key in self.jobs else 0.0, key)
+                        self.jobs[key] = JobState(issue.number, Stage.RESUMING, key, self.jobs[key].cost_usd
+                                                  if key in self.jobs else 0.0)
                     except TemporalError:
                         pass  # no running job for this issue
                 elif key not in self.jobs and self._working() < concurrency:
@@ -95,7 +91,7 @@ class FactoryQueueWorkflow:
                             id_reuse_policy=WorkflowIDReusePolicy.ALLOW_DUPLICATE_FAILED_ONLY)
                     except WorkflowAlreadyStartedError:
                         continue  # already running (e.g. started by the CLI) or finished
-                    self.jobs[key] = JobState(issue.number, Stage.STARTING, workflow_id=key)
+                    self.jobs[key] = JobState(issue.number, Stage.STARTING, key)
 
             if workflow.info().is_continue_as_new_suggested():
                 workflow.continue_as_new(QueueInput(inp.poll_seconds, self.jobs))

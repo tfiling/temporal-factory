@@ -30,6 +30,7 @@ async def intake(wf, job):
 
 async def wait_for_author(wf, job, result) -> bool:
     """Ask the author for info and wait. Returns False if the job was rejected instead."""
+    wf.replied = False  # only a reply to this question resumes the job
     await workflow.execute_activity(comment_issue, Comment(job.issue, intake_comment(result)), **GIT)
     await workflow.execute_activity(edit_labels, LabelChange(job.issue, add=[LabelKind.NEEDS_INFO]), **GIT)
     wf.stage, wf.waits = Stage.NEEDS_INFO, wf.waits + 1
@@ -40,6 +41,8 @@ async def wait_for_author(wf, job, result) -> bool:
         return False
     wf.replied = False
     await workflow.execute_activity(restart_intake, job, **GIT)
+    wf.stage = Stage.INTAKE
+    await wf.notify()  # `cli replied` bypasses the queue: it must count the job as working again
     return True
 
 

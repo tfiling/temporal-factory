@@ -27,7 +27,7 @@ def job_header(req: AgentRequest) -> str:
     port = f" Port: {cfg.ports.base + cfg.ports.step * j.issue + PORT_OFFSET[req.role]}." \
         if req.role in PORT_OFFSET else ""
     return (f"Job: {j.id}. Job folder: {j.dir}/. Main checkout: {j.repo}. Worktree: {j.worktree}. "
-            f"Branch: {j.branch}. Base: origin/{j.base}. Issue: {j.issue_ref or f'#{j.issue}'}. "
+            f"Branch: {j.branch}. Base: origin/{j.base}. Issue: {j.issue_ref}. "
             f"Checks command: {cfg.checks_cmd}. Round: {req.round}.{port}")
 
 

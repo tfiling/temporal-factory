@@ -18,7 +18,7 @@ from factory.flows.steps.intake import intake, reject_at_intake
 from factory.flows.steps.prepare import prepare
 
 
-@workflow.defn(name="JobWorkflow")  # historical type name: in-flight runs and the queue use it
+@workflow.defn
 class ImplementWorkflow(FactoryWorkflow):
     flow = FlowName.IMPLEMENT
 

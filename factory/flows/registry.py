@@ -19,7 +19,7 @@ class FlowSpec:
 
 
 FLOWS: dict[FlowName, FlowSpec] = {
-    FlowName.IMPLEMENT: FlowSpec(ImplementWorkflow, "factory-job", issue_driven=True),  # historical id, kept for in-flight runs
+    FlowName.IMPLEMENT: FlowSpec(ImplementWorkflow, "factory-job", issue_driven=True),  # id `factory-job-<issue key>`: the CLI and docs use it
     FlowName.CI_DRY_RUN: FlowSpec(CiDryRunWorkflow, "factory-ci-dry-run", issue_driven=False),
 }
 assert set(FLOWS) == set(FlowName), "every FlowName needs a FLOWS entry"

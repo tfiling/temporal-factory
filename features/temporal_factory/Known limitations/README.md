@@ -6,6 +6,7 @@ Tech debt, gaps and limitations, one note each. One line per note here; add a li
 - [[One job per issue guard]] — the queue only blocks a second flow for jobs it tracks: not `cli run` jobs, and a UI-terminated job stays tracked.
 - [[Merge by hand]] — the queue doesn't detect a PR merged on GitHub; run `factory.cli merged <issue>`.
 - [[Reject timing]] — `reject` and `feedback` are only acted on while a job is in `needs-info` or `needs-human`.
+- [[CLI reply bypasses the cap]] — `cli replied` can run one job over `concurrency`.
 - [[Builder Stop hook]] — not ported, so the gate only runs after the builder finishes.
 - [[No browser in the container]] — UI/UX reviewers read the CSS and can't render pages.
 - [[Fixed model per role]] — no fallback model for each role.

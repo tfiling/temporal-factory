@@ -17,7 +17,7 @@ Setup: `factory.cli run 1`; gate = syntax-only checks via `FACTORY_CHECKS_CMD`; 
 
 | # | Stage | Code | What happened |
 |---|---|---|---|
-| 0 | Start | `worker.py`, `cli.py:67` | The worker polls 3 task queues (orchestration, agents, git). `cli run 1` starts `JobWorkflow.run(1)` (today `ImplementWorkflow`, same type name) with ID `factory-job-1`. |
+| 0 | Start | `worker.py`, `cli.py:67` | The worker polls 3 task queues (orchestration, agents, git). `cli run 1` starts `ImplementWorkflow.run(1)` with ID `factory-job-1`. |
 | 1 | `setup_job` | `activities/github.py:69` | `gh repo clone` into `/data/repo`. Checks issue #1 is open with the `factory` label. Creates `/data/jobs/001-add-expiration-date-to-inventory-items/` and `issue.md` (body quoted as data). Returns a `Job`: paths, branch `factory/001-…`, base `main`, `max_rounds`. |
 | 2 | Intake | `agents.py:57`, `_run_agent` `agents.py:34` | Claude Agent SDK `query()` with the role prompt as system prompt, tool allowlist, model from `config.json`, `bypassPermissions`, `add_dirs=[job.dir]`. cwd is the main clone. Writes `intake.md`; the activity parses `DECISION`, `RISK`, `SURFACES`. Result: ACCEPT. |
 | 3 | Route | `activities/routing.py:9`, `flows/steps/prepare.py:20` | Local activity maps risk and surfaces to reviewers: base `code` (Haiku), `ui` adds `ux` (Sonnet) and `ui` (Haiku), `security` adds `security` (Opus). Four reviewers ran. |

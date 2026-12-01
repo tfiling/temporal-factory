@@ -13,7 +13,7 @@ A software factory built on [Temporal](https://temporal.io): durable workflows t
 - Feature PRDs also live in the vault.
 
 ## Run (Docker only)
-Shortcuts in `scripts/` (any directory): `up.sh` (build/restart), `test.sh` (tests the working tree, no rebuild), `dry-run.sh [base]`, `cli.sh <command>`. `dry-run.sh` and `cli.sh` start the worker if it's down and warn when it is behind the working tree (or the CLI image); only builds run from `scripts/` record the version. Underlying commands:
+Shortcuts in `scripts/` (any directory): `up.sh` (build/restart), `test.sh` (tests the working tree, no rebuild), `dry-run.sh [base]`, `cli.sh <command>`, `reset-temporal.sh [--inspect] [--yes]` (reports leftovers that may be factory bugs, then stops the stack and wipes Temporal's database; run it after workflows, before code changes). `dry-run.sh` and `cli.sh` start the worker if it's down and warn when it is behind the working tree (or the CLI image); only builds run from `scripts/` record the version. Before rebuilding with code changes, drain or terminate every workflow (queue included): the code has no replay safety. Underlying commands:
 ```
 cp .env.example .env        # CLAUDE_CODE_OAUTH_TOKEN (or ANTHROPIC_API_KEY), GH_TOKEN, TARGET_REPO, LINEAR_API_KEY (Linear only)
 docker compose up -d --build

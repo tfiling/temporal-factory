@@ -8,7 +8,7 @@ related: "[[Pipeline flow]]"
 
 # Implement flow
 
-`ImplementWorkflow` (`factory/flows/implement.py`, Temporal type `JobWorkflow`, id `factory-job-<issue key>`): one issue (GitHub or Linear) becomes a merged PR on GitHub. Issues labeled `factory` run it (config `flows.implement.label`). It only composes shared steps from `factory/flows/steps/` (see [[Pipeline flow#Shared steps]]).
+`ImplementWorkflow` (`factory/flows/implement.py`, id `factory-job-<issue key>`): one issue (GitHub or Linear) becomes a merged PR on GitHub. Issues labeled `factory` run it (config `flows.implement.label`). It only composes shared steps from `factory/flows/steps/` (see [[Pipeline flow#Shared steps]]).
 
 ## Stages
 
@@ -18,7 +18,7 @@ flowchart TD
     trigger --> setup[setup_job<br/>clone TARGET_REPO if missing, refuse another repo's clone, labels exist, issue open + labeled, issue.md]
     setup --> intake[/"Intake agent (Opus)<br/>writes intake.md"/]
     intake -->|NEEDS-INFO| ask[comment + needs-info label]
-    ask -->|"author_replied signal<br/>(CLI replied, or the queue on an author reply)"| restart[restart_intake] --> intake
+    ask -->|"author_replied signal<br/>(CLI replied, or the queue on an author reply)"| restart[restart_intake<br/>then notify the queue] --> intake
     ask -->|reject signal| rejected([rejected])
     intake -->|REJECT| rejected
     intake -->|ACCEPT| route[route_job, local activity<br/>risk + surfaces to reviewers]
@@ -54,6 +54,7 @@ flowchart TD
 Parallelograms are Claude agents (Claude Agent SDK, prompts in `factory/prompts/`). Rectangles are deterministic activities.
 
 - **Trigger:** `FactoryQueueWorkflow` (`factory/flows/queue.py`) starts a job per labeled issue while fewer than `concurrency` jobs are working (`config.json`, default 3; waiting jobs don't count), and never while it tracks an open job for the issue under any flow. It also signals `author_replied` to needs-info jobs whose author (or the operator) replied, while under the cap.
+- **Author reply:** once resumed, the job reports `intake` to the queue, so it holds a slot however it was resumed. `cli replied` is a manual override that skips the cap check: it can put the queue over `concurrency`, and the queue starts nothing new until it's back under. Only a reply received after the current question counts; earlier or duplicate `author_replied` signals are discarded.
 - **Linear:** the issue leaves the queue when the Linear GitHub integration moves it to Done on merge; the factory never changes Linear states.
 - **Cleanup:** every terminal stage reached after the worktree exists (merged via `sync_and_merge` or `pr_merged`, rejected from needs-human) runs `cleanup_worktree` through `FactoryWorkflow.finish`. The intake REJECT path returns before the worktree exists and runs no cleanup; a needs-info reject also happens before the worktree exists (its `finish` cleanup is a no-op apart from `git branch -D`).
 - **Intake REJECT** comments and removes the flow's trigger label (`flows.implement.label`, resolved by `edit_labels` from `LabelChange.remove_flow_label`, a `FlowName`; nothing is removed if the flow has no entry or label), not `labels.queue`.

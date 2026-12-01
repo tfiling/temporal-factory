@@ -1,4 +1,4 @@
-"""ImplementWorkflow (type "JobWorkflow") with mocked activities in a time-skipping Temporal test server."""
+"""ImplementWorkflow with mocked activities in a time-skipping Temporal test server."""
 
 import asyncio
 import uuid

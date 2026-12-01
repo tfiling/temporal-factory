@@ -54,7 +54,7 @@ def list_queue_issues() -> QueueSnapshot:
     operator = tracker.current_user()[0]
     snapshot = [QueueIssue(i.number, cfg.labels.needs_info in i.labels,
                            replied_since_question(i, {i.author_id, operator} - {None}),
-                           flow_for_labels(cfg, i.labels) or FlowName.IMPLEMENT, str(issue_key(cfg, i.number)))
+                           str(issue_key(cfg, i.number)), flow_for_labels(cfg, i.labels) or FlowName.IMPLEMENT)
                 for i in sorted(issues, key=lambda i: i.number)]
     return QueueSnapshot(issues=snapshot, concurrency=cfg.concurrency)
 

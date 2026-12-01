@@ -11,7 +11,7 @@ from factory.activities.trackers.github import GitHubTracker
 from factory.cli import main
 from factory.core.config import TrackerConfig, load_config
 from factory.core.issues import IssueComment, TrackerIssue
-from factory.core.models import Job, QueueIssue
+from factory.core.models import FlowName, Job, QueueIssue
 
 LINEAR = load_config().model_copy(update={"tracker": TrackerConfig(kind="linear", team="BAR")})
 LABELS = ["factory", "factory:needs-info", "factory:needs-human"]
@@ -85,7 +85,8 @@ def test_setup_job_fails_without_retry(fake, tracker, message):
 
 def test_list_queue_issues_sets_the_key(fake):
     fake(FakeTracker())
-    assert ActivityEnvironment().run(issues.list_queue_issues).issues == [QueueIssue(5, False, True, key="BAR-5")]
+    expected = [QueueIssue(5, False, True, "BAR-5", FlowName.IMPLEMENT)]
+    assert ActivityEnvironment().run(issues.list_queue_issues).issues == expected
 
 
 @pytest.mark.parametrize("tracker,line", [(FakeTracker(), "Fixes BAR-5"), (GitHubTracker(), "Closes #5")])

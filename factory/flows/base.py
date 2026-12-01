@@ -64,8 +64,8 @@ class FactoryWorkflow:
             return
         try:
             await workflow.get_external_workflow_handle(parent.workflow_id).signal(
-                "job_state", JobState(self.issue, stage or self.stage, self.cost_usd,
-                                      workflow.info().workflow_id))
+                "job_state", JobState(self.issue, stage or self.stage, workflow.info().workflow_id,
+                                      self.cost_usd))
         except TemporalError:
             pass  # the queue isn't running; the flow doesn't depend on it
 

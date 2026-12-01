@@ -37,7 +37,7 @@ The Temporal-specific choices in the factory, with where each lives in the code.
 | Decision | Where | Why |
 |---|---|---|
 | One flow run per issue, ID `<flow prefix>-<issue>` (`implement`: `factory-job-<issue>`; `ci-dry-run` has no issue and uses a UTC timestamp) | `flows/registry.py` (`workflow_id`), `cli.py`, `queue.py` | A deterministic ID addresses the job from the CLI (signals/queries) and prevents **concurrent** duplicate runs for one issue. The CLI sets no ID reuse policy (`cli.py`), so a finished issue can be rerun from the CLI; only the queue guards reruns (`ALLOW_DUPLICATE_FAILED_ONLY`). |
-| Workflow code is pure stage logic; all IO in activities | `flows/` (CLAUDE.md rule) | Keeps replay deterministic. |
+| Workflow code is pure stage logic; all IO in activities | `flows/` (CLAUDE.md rule) | Keeps workflow code deterministic, as Temporal requires. |
 | Expected failures are return values, not exceptions (gate FAIL, merge conflict, BLOCKED build, unverifiable build) | `gate.py`, `merge.py`; BLOCKED comes from `run_builder` status (`flows/steps/build.py`); `verify_build` returns a problem string | Temporal retries exceptions. A failed gate is a normal outcome that the workflow should route on, not retry. |
 | Malformed agent output raises `ApplicationError(non_retryable=True)` | `activities/agents.py` | Rerunning the same prompt rarely fixes a broken contract and it costs money. Fail fast and visibly. |
 | Human interaction through signals (`author_replied`, `human_feedback`, `reject`, `pr_merged`) plus `wait_condition` | `flows/base.py` (signals), `flows/steps/human.py`, `steps/intake.py` (`wait_condition`) | A job can wait durably for days without holding a worker. |
@@ -70,6 +70,9 @@ The Temporal-specific choices in the factory, with where each lives in the code.
 
 Activities that can retry are written to be idempotent: `ensure_pr` returns the existing PR, `create_worktree` skips an existing one, `restart_intake` archives only once, and `sync_and_merge` checks the merge state first.
 
+## Deploys: no replay safety
+Code is never changed while the factory runs workflows: before deploying, every workflow is drained or terminated (including the queue and jobs waiting in `needs-info` or `needs-human`). So the code needs no replay safety: no `workflow.patched` gates, no worker versioning, no compat code for old histories or recorded activity results. Change activity order, signals and stages freely.
+
 ## Open questions
 - No custom search attributes yet (e.g. `Issue`, `Stage`). They would make the UI filterable and would be the reason for the cache-refresh flag.
-- No worker versioning or patching strategy. Changing the activity order of a flow or step while runs are waiting in `needs-human` can break replay (see `factory/flows/CLAUDE.md`).
+

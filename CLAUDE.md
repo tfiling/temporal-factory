@@ -22,5 +22,6 @@ Temporal port of the v2 software factory in `examples/software-factory-claude-co
 
 ## Rules
 - Any change to a flow or shared step (stages, agents, activities, queues, routing, job artifacts) must update its note in `features/temporal_factory/Flows/` and, for shared parts, `Pipeline flow.md` in the same change.
+- Code never changes while the factory runs workflows: drain or terminate every workflow before deploying. So never write replay-safety code (`workflow.patched`, compat shims for old histories or recorded inputs).
 - Activities do all IO; a gate FAIL is a return value, never an exception.
 - Keep context files (this one, README) minimal.
