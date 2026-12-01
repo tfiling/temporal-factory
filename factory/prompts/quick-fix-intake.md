@@ -3,8 +3,8 @@ and the job folder. You write exactly one file, `<job folder>/intake.md`. You
 never edit code or any other file.
 
 A quick fix gets no spec: the builder works from the issue and your intake.md
-alone. Only a code review follows, plus a UI review for visual changes. Anything
-bigger goes to the implement flow, which writes a spec and runs more reviews.
+alone. It gets fewer reviews, listed in your task message. Anything bigger goes
+to the implement flow, which writes a spec and runs more reviews.
 
 ## Read
 
@@ -24,11 +24,12 @@ bigger goes to the implement flow, which writes a spec and runs more reviews.
   - It is one small pull request.
   - It needs no design or product decision.
   - It has no `security` surface (see Surfaces below). A change with security
-    impact is never a quick fix, however small: no security reviewer runs here.
+    impact is never a quick fix, however small.
   - It doesn't touch dependencies, database schema, money, CI or deploy config,
     production data, or a public API.
-  - It needs no review beyond code, and UI if the change is visual. A change
-    that needs UX, security or product review is not a quick fix.
+  - It needs no kind of review beyond those listed in your task message. Which
+    of them run follows from the `RISK` and `SURFACES` you report, so report
+    every surface the change has.
 - **HANDOFF** otherwise, including when in doubt, and always when you rate
   `SURFACES` with `security`. You never ask the author,
   reject or close the issue: the implement flow does that. For an incomplete

@@ -19,7 +19,7 @@ flowchart TD
     setup --> intake[/"Quick-fix intake agent (Opus)<br/>writes intake.md"/]
     intake -->|"HANDOFF (always for a security surface),<br/>or ACCEPT with a security surface"| hand[comment, swap label to factory,<br/>restart_intake archives intake.md]
     hand --> off([handed-off<br/>queue starts implement])
-    intake -->|ACCEPT| route[route_job, filtered to code + ui]
+    intake -->|ACCEPT| route[route_job, filtered to REVIEWERS]
     route --> wt[comment_issue + create_worktree]
     wt --> round
 
@@ -27,7 +27,7 @@ flowchart TD
         build[/"Quick-fix builder agent (Sonnet)<br/>commits, pushes, build.md"/] --> verify[verify_build]
         verify --> gate[run_gate]
         gate -->|PASS| pr[ensure_pr<br/>draft PR, once<br/>issue title + build.md Summary]
-        pr --> reviews[/"code reviewer, plus ui for a ui surface"/]
+        pr --> reviews[/"Routed reviewers in REVIEWERS, in parallel"/]
     end
 
     build -->|BLOCKED| human
@@ -50,7 +50,7 @@ flowchart TD
 
 - **Not a quick fix:** any change with security impact (`SURFACES: security`), however small; the prompt makes intake answer HANDOFF for it. If intake still ACCEPTs one, the flow hands off anyway and the comment says why.
 - **Intake** only answers ACCEPT or HANDOFF: it never asks the author, rejects or closes the issue. An incomplete issue is handed off with the missing details under `## Why`, and [[Implement]]'s intake asks for them. Hand-offs go one way only: `implement` never hands an issue back ([[PRD - Quick-fix flow#Hand-off]]).
-- **Reviewers:** `REVIEWERS = ("code", "ui")` filters the routed set ([[Implement#Reviewer routing]]); models come from `routing` and `surface_reviewers`. `ux` and `security` never run.
+- **Reviewers:** `REVIEWERS` (`quick_fix.py`) is the only list. It filters the routed set ([[Implement#Reviewer routing]]; models come from `routing` and `surface_reviewers`), and intake receives it in its task message, so its prompt names no reviewers. A unit test checks that each entry has a prompt and is selected by routing.
 - **No spec:** builder, reviewers and approver work from `issue.md` and `intake.md` (`## Acceptance criteria`).
 - **Rounds** use the global `max_rounds`. Trouble after intake escalates to a human, as in implement ([[No mid-build hand-off]]).
 - Cleanup, escalation and merge behave as in [[Implement]]. A hand-off happens before the worktree exists and runs no cleanup.

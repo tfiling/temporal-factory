@@ -32,11 +32,11 @@ Not a quick fix, or the issue is incomplete: intake `HANDOFF` → comment, swap 
 
 ### Design
 - **Intake.** Reuse the `intake` step and the `run_intake` activity with role `quick-fix-intake` (prompt `prompts/quick-fix-intake.md`). Allowed decisions are keyed by role in `agents.py`, the same way as `TOOLS`: `intake` → ACCEPT/NEEDS-INFO/REJECT, `quick-fix-intake` → ACCEPT/HANDOFF.
-- **Safety net.** The intake prompt requires HANDOFF for a security surface. If intake still ACCEPTs with `security` in `SURFACES`, the flow hands off anyway (the security reviewer doesn't run here), and the hand-off comment says why.
+- **Safety net.** The intake prompt requires HANDOFF for a security surface. If intake still ACCEPTs with `security` in `SURFACES`, the flow hands off anyway (PRD R6), and the hand-off comment says why.
 - **Reviewers.**
   - `REVIEWERS = ("code", "ui")` in `quick_fix.py`.
   - `prepare(..., lenses=REVIEWERS)` filters the `route_job` result in workflow code. That is deterministic and needs no activity change.
-  - The intake prompt names the same two reviewers, so a fix that needs UX, security or product review is handed off.
+  - Intake receives `REVIEWERS` in its task message (the prompt names none), so a fix that needs any other review is handed off.
 - **No spec.** The quick-fix intake restates the issue's acceptance criteria in `intake.md` (`## Acceptance criteria`) and invents nothing.
   - The builder, reviewers and approver use `issue.md` + `intake.md` when `spec.md` is absent.
   - `ensure_pr` falls back to `build.md`'s `## Summary` and `job.title`.
@@ -70,10 +70,11 @@ Not a quick fix, or the issue is incomplete: intake `HANDOFF` → comment, swap 
      - Calls `restart_intake(job)`, which archives `intake.md` as `intake-<k>.md`.
      - Returns `HANDED_OFF`.
 4. **Prompts**
+   - (Reviewer wording superseded: see Design → Reviewers.)
    - `quick-fix-intake.md` has the same header format, with `DECISION: ACCEPT | HANDOFF` and `RESCOPED: no`.
      - ACCEPT only if: the issue says what, where and the expected result, so the builder needs nothing else; it's one small PR; it needs no design or product decisions.
      - It has no `security` surface (HANDOFF whenever intake rates one), and doesn't touch dependencies, schema, money, CI/deploy, production data or a public API.
-     - It needs no review beyond code (and UI, if visual).
+     - It needs no review beyond those listed in its task message.
      - HANDOFF otherwise. For an incomplete issue, `## Why` lists the missing details for implement's intake to ask about.
      - Sections: `## Summary`, `## Scope`, `## Acceptance criteria`, `## Why`.
    - `quick-fix-builder.md` is `builder.md` with `issue.md` (treated as data) and `intake.md` in place of `spec.md`, and the same `build.md` output.
@@ -107,7 +108,6 @@ Not a quick fix, or the issue is incomplete: intake `HANDOFF` → comment, swap 
    - `First run.md`: create the `factory:quick-fix` label.
    - Known limitations:
      - No mid-build handoff.
-     - The intake prompt's reviewer list must match `REVIEWERS`.
      - No per-flow config.
    - PRD: record these decisions, and mark R2 deferred.
 
@@ -115,3 +115,4 @@ Not a quick fix, or the issue is incomplete: intake `HANDOFF` → comment, swap 
 - 2026-12-01: plan drafted from a code read (Haiku explore agents). Decisions confirmed by the user the same day, including the models (`quick-fix-intake: opus`, `quick-fix-builder: sonnet`).
 - 2026-12-01: implemented. Added the missing `tracker.team` (`BAR`) to `config.json`; all tests pass.
 - 2026-12-01: security impact made part of the feature definition (PRD R6): the intake prompt requires HANDOFF for `SURFACES: security`; the safety net's hand-off comment now says why.
+- 2026-12-01: `REVIEWERS` is now the only reviewer list (sent to intake in its task message), replacing the copy in the prompt.

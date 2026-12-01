@@ -12,7 +12,6 @@ Tech debt, gaps and limitations, one note each. One line per note here; add a li
 - [[Fixed model per role]] — no fallback model for each role.
 - [[Config requires flows]] — a config without a `flows` section, or with an unknown flow name, doesn't load.
 - [[No mid-build hand-off]] — a quick fix that grows after intake goes to a human, not to `implement`.
-- [[Quick-fix reviewer list is duplicated]] — `REVIEWERS` and the quick-fix intake prompt must match.
 - [[No per-flow config]] — `max_rounds` and models are global.
 
 ## Issue trackers

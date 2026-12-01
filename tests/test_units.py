@@ -162,3 +162,24 @@ def test_quick_fix_wins_over_implement_and_is_registered():
 def test_agent_roles_have_a_model_and_a_prompt():
     from factory.activities.agents import PROMPTS, TOOLS
     assert all(role in load_config().roles and (PROMPTS / f"{role}.md").exists() for role in TOOLS)
+
+
+def test_every_quick_fix_reviewer_can_run():
+    """Intake is told these reviews are available: each needs a prompt and a routing entry that selects it."""
+    from factory.activities.agents import PROMPTS
+    from factory.flows.quick_fix import REVIEWERS
+    cfg = load_config()
+    surfaces = [s for s in cfg.surface_reviewers if s != "security"]  # security is always handed off
+    routed = {lens for risk in cfg.routing for lens in route(cfg, risk, surfaces)}
+    assert set(REVIEWERS) <= routed
+    assert all((PROMPTS / f"reviewer-{lens}.md").exists() for lens in REVIEWERS)
+
+
+def test_quick_fix_intake_prompt_names_no_reviews():
+    """The available reviews come from `REVIEWERS` in the task message; naming them in the prompt would duplicate it."""
+    import re
+    from factory.activities.agents import PROMPTS
+    cfg = load_config()
+    lenses = {lens for table in (cfg.routing, cfg.surface_reviewers) for models in table.values() for lens in models}
+    prompt = (PROMPTS / "quick-fix-intake.md").read_text()
+    assert [lens for lens in lenses if re.search(rf"\b{lens}`?\s+review", prompt, re.IGNORECASE)] == []

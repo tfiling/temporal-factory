@@ -16,7 +16,7 @@ from factory.flows.steps.build import build_rounds
 from factory.flows.steps.intake import hand_off, intake
 from factory.flows.steps.prepare import prepare
 
-REVIEWERS = ("code", "ui")  # prompts/quick-fix-intake.md names the same reviewers
+REVIEWERS = ("code", "ui")
 SECURITY_NOTE = "Intake accepted a change with a security surface. Those are never quick fixes."
 
 
@@ -34,10 +34,11 @@ class QuickFixWorkflow(FactoryWorkflow):
         self.job_dir = job.dir
         # This intake never answers NEEDS-INFO, so it always returns a result.
         result = await intake(self, job, role="quick-fix-intake",
-                              message="Decide whether this is a quick fix and write intake.md.")
+                              message="Decide whether this is a quick fix and write intake.md. "
+                                      f"Reviews available to a quick fix: {', '.join(REVIEWERS)}.")
         if result.decision == "HANDOFF":
             return await hand_off(self, job, result, FlowName.IMPLEMENT)
-        if "security" in result.surfaces:  # the prompt forbids this ACCEPT; no security reviewer runs here
+        if "security" in result.surfaces:  # PRD R6: never a quick fix; the prompt forbids this ACCEPT
             return await hand_off(self, job, result, FlowName.IMPLEMENT, note=SECURITY_NOTE)
         reviewers = await prepare(self, job, result, write_spec=False, lenses=REVIEWERS)
         return await build_rounds(self, job, reviewers, message="Fix the issue.", builder="quick-fix-builder")

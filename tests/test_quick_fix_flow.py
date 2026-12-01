@@ -3,7 +3,7 @@
 import pytest
 
 from factory.core.models import FlowName, LabelChange, SetupArgs, Stage
-from factory.flows.quick_fix import QuickFixWorkflow
+from factory.flows.quick_fix import REVIEWERS, QuickFixWorkflow
 from flow_fakes import CALLS, COMMENTS, LABEL_CHANGES, REJECT, REQUESTS, SETUPS, run_job
 
 # what routing returns for a medium-risk change with a ui surface, plus security
@@ -23,6 +23,7 @@ async def test_happy_path_has_no_spec_and_a_reviewer_subset(routed, reviewers):
     assert SETUPS == [SetupArgs(1, FlowName.QUICK_FIX)]
     assert "run_spec_writer" not in CALLS and "create_worktree" in CALLS
     assert roles() == ["quick-fix-intake", "quick-fix-builder", *reviewers]
+    assert f"Reviews available to a quick fix: {', '.join(REVIEWERS)}." in REQUESTS[0].message
 
 
 @pytest.mark.parametrize("decision,surfaces,note", [
