@@ -96,6 +96,7 @@ services:
       context: .
       args:
         FACTORY_VERSION: ${FACTORY_VERSION:-unknown}  # set by scripts/lib.sh
+    init: true  # tini as PID 1 reaps orphaned grandchildren (agent tools, checks, browsers)
     restart: on-failure
     depends_on:
       temporal-namespace: { condition: service_completed_successfully }
