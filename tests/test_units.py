@@ -111,7 +111,7 @@ def test_config_rejects_unknown_flow_name():
 def test_cli_rejects_unknown_flow_and_lists_valid_names():
     import asyncio
     from factory.cli import main
-    with pytest.raises(SystemExit, match="unknown flow 'nope'; flows: implement, ci-dry-run"):
+    with pytest.raises(SystemExit, match="unknown flow 'nope'; flows: implement, ci-dry-run, quick-fix"):
         asyncio.run(main(["run", "5", "--flow", "nope"]))
 
 
@@ -148,3 +148,17 @@ def test_label_payloads_round_trip():
         assert await conv.decode(payloads, [LabelChange, QueueIssue]) == sent
 
     asyncio.run(go())
+
+
+def test_quick_fix_wins_over_implement_and_is_registered():
+    from factory.core.config import flow_for_labels
+    from factory.core.models import FlowName
+    from factory.flows.registry import FLOWS, workflow_id
+    assert flow_for_labels(load_config(), ["factory", "factory:quick-fix"]) is FlowName.QUICK_FIX
+    assert FLOWS[FlowName.QUICK_FIX].issue_driven
+    assert workflow_id(FlowName.QUICK_FIX, 7) == "factory-quick-fix-7"
+
+
+def test_agent_roles_have_a_model_and_a_prompt():
+    from factory.activities.agents import PROMPTS, TOOLS
+    assert all(role in load_config().roles and (PROMPTS / f"{role}.md").exists() for role in TOOLS)

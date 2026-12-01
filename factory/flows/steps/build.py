@@ -20,12 +20,13 @@ from factory.flows.steps.human import wait_for_human
 from factory.flows.steps.ship import approve_and_merge
 
 
-async def build_round(wf, job, reviewers: dict, rnd: int, message: str) -> tuple[str, str, str]:
+async def build_round(wf, job, reviewers: dict, rnd: int, message: str,
+                      builder: str = "builder") -> tuple[str, str, str]:
     """One build → gate → review round. Returns (kind, message, why):
     reviewed | retry (message for the next round, why if none is left) | escalate (why)."""
     wf.stage = Stage.BUILD
     build = await workflow.execute_activity(
-        run_builder, AgentRequest(job, "builder", message, round=rnd, session_id=wf.session), **agent_opts(60))
+        run_builder, AgentRequest(job, builder, message, round=rnd, session_id=wf.session), **agent_opts(60))
     wf.cost_usd += build.agent.cost_usd
     wf.session = build.agent.session_id or wf.session
     if build.status == "BLOCKED":
@@ -61,13 +62,14 @@ async def build_round(wf, job, reviewers: dict, rnd: int, message: str) -> tuple
             f"Review rounds exhausted. Outstanding CHANGES in round-{rnd}/ from: {changes}.")
 
 # This function never return None. Both wf.finish() and wait_for_human() return a non None value
-async def build_rounds(wf: FactoryWorkflow, job, reviewers: dict, message: str = "Build the spec.") -> Stage:
+async def build_rounds(wf: FactoryWorkflow, job, reviewers: dict, message: str = "Build the spec.",
+                       builder: str = "builder") -> Stage:
     """Build rounds until merged or a human ends the job. Returns the terminal stage."""
     rnd, limit = 0, job.max_rounds
     while True:
         rnd += 1
         wf.round = rnd
-        kind, next_message, why = await build_round(wf, job, reviewers, rnd, message)
+        kind, next_message, why = await build_round(wf, job, reviewers, rnd, message, builder)
         if kind == "retry" and rnd < limit:
             message = next_message
             continue

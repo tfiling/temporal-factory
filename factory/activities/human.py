@@ -62,7 +62,9 @@ def reject_job(a: TextArgs) -> None:
     (Path(a.job.dir) / "rejection.md").write_text(
         f"REJECTED\n\nBy {_operator(tracker)} while the job was waiting.\n\n{a.text.strip()}\n")
     tracker.comment(a.job.issue, f"### Factory: rejected\n\n{a.text.strip()}")
-    tracker.edit_labels(a.job.issue, [], [labels.queue, labels.needs_info, labels.needs_human])
+    flow = cfg.flows.get(a.job.flow)
+    remove = [labels.queue, labels.needs_info, labels.needs_human, *([flow.label] if flow and flow.label else [])]
+    tracker.edit_labels(a.job.issue, [], list(dict.fromkeys(remove)))
     if a.pr:
         gh("pr", "close", str(a.pr))
         run(["git", "push", "origin", "--delete", a.job.branch], cwd=a.job.repo, check=False)

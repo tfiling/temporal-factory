@@ -8,7 +8,7 @@ from temporalio.exceptions import ApplicationError
 
 from factory.activities.trackers import get_tracker
 from factory.core.config import data_dir, load_config, target_repo
-from factory.core.models import DryRunInput, Job, PrInfo
+from factory.core.models import DryRunInput, FlowName, Job, PrInfo
 from factory.core.parsing import section
 from factory.core.shell import run
 
@@ -47,12 +47,12 @@ def setup_dry_run(inp: DryRunInput) -> Job:
     job_dir.mkdir(parents=True, exist_ok=True)
     return Job(id=job_id, issue=0, title=f"CI dry run of {inp.base or cfg.base_branch}", dir=str(job_dir),
                repo=str(repo), worktree=str(repo / ".worktrees" / job_id), branch=f"factory/{job_id}",
-               base=inp.base or cfg.base_branch, max_rounds=1)
+               base=inp.base or cfg.base_branch, flow=FlowName.CI_DRY_RUN, max_rounds=1)
 
 
 @activity.defn
 def ensure_pr(job: Job) -> PrInfo:
-    """Open the draft PR from spec.md, or return the existing one (idempotent)."""
+    """Open the draft PR from spec.md (build.md and the job title without one), or return the existing one (idempotent)."""
     def existing():
         prs = gh_json("pr", "list", "--head", job.branch, "--state", "open", "--json", "number,url")
         return PrInfo(prs[0]["number"], prs[0]["url"]) if prs else None
@@ -60,8 +60,11 @@ def ensure_pr(job: Job) -> PrInfo:
     if pr := existing():
         return pr
     spec = Path(job.dir) / "spec.md"
-    title = next((ln[2:].strip() for ln in spec.read_text().splitlines() if ln.startswith("# ")), job.title)
-    summary = section(spec, "Summary") or ""
+    if spec.exists():
+        title = next((ln[2:].strip() for ln in spec.read_text().splitlines() if ln.startswith("# ")), job.title)
+        summary = section(spec, "Summary") or ""
+    else:  # a flow without a spec writer
+        title, summary = job.title, section(Path(job.dir) / "build.md", "Summary") or ""
     gh("pr", "create", "--draft", "--base", job.base, "--head", job.branch, "--title", title,
         "--body", f"{get_tracker(load_config()).pr_link_line(job.issue)}\n\n{summary}")
     if pr := existing():

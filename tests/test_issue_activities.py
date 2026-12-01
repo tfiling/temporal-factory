@@ -6,15 +6,17 @@ import pytest
 from temporalio.exceptions import ApplicationError
 from temporalio.testing import ActivityEnvironment
 
-from factory.activities import github, issues
+from factory.activities import agents, github, human, issues
 from factory.activities.trackers.github import GitHubTracker
 from factory.cli import main
 from factory.core.config import TrackerConfig, load_config
 from factory.core.issues import IssueComment, TrackerIssue
-from factory.core.models import FlowName, Job, QueueIssue
+from factory.core.models import (AgentRequest, AgentResult, FlowName, Job, LabelChange, QueueIssue, SetupArgs,
+                                 TextArgs)
 
 LINEAR = load_config().model_copy(update={"tracker": TrackerConfig(kind="linear", team="BAR")})
-LABELS = ["factory", "factory:needs-info", "factory:needs-human"]
+LABELS = ["factory", "factory:needs-info", "factory:needs-human", "factory:quick-fix"]
+SETUP = SetupArgs(5, FlowName.IMPLEMENT)
 
 
 def found(number=5, open=True, labels=("factory",)):
@@ -66,7 +68,7 @@ def fake(monkeypatch, tmp_path):
 
 def test_setup_job_builds_the_linear_job(fake, tmp_path):
     fake(FakeTracker())
-    job = ActivityEnvironment().run(issues.setup_job, 5)
+    job = ActivityEnvironment().run(issues.setup_job, SETUP)
     assert (job.id, job.issue_ref, job.branch) == ("bar-5-do-x", "BAR-5", "factory/bar-5-do-x")
     assert (tmp_path / "jobs" / job.id / "issue.md").read_text().startswith("# Issue BAR-5: Do X")
 
@@ -79,7 +81,7 @@ def test_setup_job_builds_the_linear_job(fake, tmp_path):
 def test_setup_job_fails_without_retry(fake, tracker, message):
     fake(tracker)
     with pytest.raises(ApplicationError) as err:
-        ActivityEnvironment().run(issues.setup_job, 5)
+        ActivityEnvironment().run(issues.setup_job, SETUP)
     assert err.value.message == message and err.value.non_retryable
 
 
@@ -100,7 +102,7 @@ def test_ensure_pr_body_links_the_issue(monkeypatch, tmp_path, tracker, line):
     monkeypatch.setattr(github, "gh_json", gh_json)
     monkeypatch.setattr(github, "gh", lambda *a: created.append(a))
     monkeypatch.setattr(github, "get_tracker", lambda cfg: tracker)
-    job = Job("j", 5, "T", str(tmp_path), "/r", "/w", "factory/j", "main")
+    job = Job("j", 5, "T", str(tmp_path), "/r", "/w", "factory/j", "main", FlowName.IMPLEMENT)
     ActivityEnvironment().run(github.ensure_pr, job)
     assert created[0][-1] == f"{line}\n\n- s"
 
@@ -137,3 +139,69 @@ def test_cli_rejects_a_bad_issue_without_connecting(monkeypatch, argv):
     monkeypatch.setattr("factory.cli.Client.connect", connect)
     with pytest.raises(SystemExit, match="expected 12 or BAR-12"):
         asyncio.run(main(argv))
+
+
+def test_setup_job_checks_the_flow_label(fake):
+    fake(FakeTracker(found(labels=["factory:quick-fix"])))
+    job = ActivityEnvironment().run(issues.setup_job, SetupArgs(5, FlowName.QUICK_FIX))
+    assert job.flow == FlowName.QUICK_FIX
+    with pytest.raises(ApplicationError, match="with the `factory` label"):
+        ActivityEnvironment().run(issues.setup_job, SETUP)
+
+
+class RecordingTracker(FakeTracker):
+    def __init__(self):
+        super().__init__()
+        self.edits = []
+
+    def edit_labels(self, number, add, remove):
+        self.edits.append((add, remove))
+
+    def comment(self, number, body):
+        pass
+
+
+def test_edit_labels_swaps_flow_labels(fake):
+    tracker = fake(RecordingTracker())
+    ActivityEnvironment().run(issues.edit_labels, LabelChange(
+        5, remove_flow_label=FlowName.QUICK_FIX, add_flow_label=FlowName.IMPLEMENT))
+    assert tracker.edits == [(["factory"], ["factory:quick-fix"])]
+
+
+def test_reject_job_removes_the_flow_label(monkeypatch, tmp_path):
+    tracker = RecordingTracker()
+    monkeypatch.setattr(human, "load_config", lambda: LINEAR)
+    monkeypatch.setattr(human, "get_tracker", lambda cfg: tracker)
+    job = Job("j", 5, "T", str(tmp_path), "/r", "/w", "factory/j", "main", FlowName.QUICK_FIX)
+    ActivityEnvironment().run(human.reject_job, TextArgs(job, "no"))
+    assert tracker.edits == [([], LABELS)]
+
+
+def test_ensure_pr_without_a_spec_uses_build_md(monkeypatch, tmp_path):
+    (tmp_path / "build.md").write_text("STATUS: READY\n\n## Summary\n- fixed\n")
+    created = []
+    monkeypatch.setattr(github, "gh_json", lambda *a: [{"number": 1, "url": "u"}] if created else [])
+    monkeypatch.setattr(github, "gh", lambda *a: created.append(a))
+    monkeypatch.setattr(github, "get_tracker", lambda cfg: FakeTracker())
+    job = Job("j", 5, "T", str(tmp_path), "/r", "/w", "factory/j", "main", FlowName.QUICK_FIX)
+    ActivityEnvironment().run(github.ensure_pr, job)
+    assert created[0][-3:] == ("T", "--body", "Fixes BAR-5\n\n- fixed")
+
+
+@pytest.mark.parametrize("role,decision,ok", [
+    ("intake", "NEEDS-INFO", True), ("intake", "HANDOFF", False),
+    ("quick-fix-intake", "HANDOFF", True), ("quick-fix-intake", "ACCEPT", True),
+    ("quick-fix-intake", "NEEDS-INFO", False), ("quick-fix-intake", "REJECT", False)])
+async def test_intake_decisions_depend_on_the_role(monkeypatch, tmp_path, role, decision, ok):
+    async def run_agent(req):
+        (tmp_path / "intake.md").write_text(f"DECISION: {decision}\nRISK: low\nSURFACES: none\n\n## Why\nx\n")
+        return AgentResult()
+
+    monkeypatch.setattr(agents, "_run_agent", run_agent)
+    job = Job("j", 5, "T", str(tmp_path), "/r", "/w", "factory/j", "main", FlowName.QUICK_FIX)
+    run = ActivityEnvironment().run(agents.run_intake, AgentRequest(job, role, "m"))
+    if ok:
+        assert (await run).decision == decision
+    else:
+        with pytest.raises(ApplicationError):
+            await run

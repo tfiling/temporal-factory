@@ -11,9 +11,10 @@ from temporalio.worker import Worker
 from factory.core.models import (AGENTS_QUEUE, GIT_QUEUE, ORCHESTRATION_QUEUE, AgentRequest, AgentResult,
                             BuildResult, DecisionResult, GateResult, IntakeResult, Job, MergeResult,
                             FlowName, JobState, PrInfo, QueueInput, QueueIssue, QueueSnapshot, ReviewResult,
-                            Stage)
+                            SetupArgs, Stage)
 from factory.flows.implement import ImplementWorkflow
 from factory.flows.queue import FactoryQueueWorkflow
+from factory.flows.quick_fix import QuickFixWorkflow
 
 STATE = {"running": 0, "max": 0, "intakes": 0, "merged": 0, "polls": 0}
 
@@ -34,8 +35,9 @@ def activities(concurrency: int, issues: list[int], fail_polls: int = 0, extra=(
         return QueueSnapshot([*extra, *queued], concurrency)
 
     @activity.defn(name="setup_job")
-    async def setup_job(issue: int) -> Job:
-        return Job(f"{issue:03d}-x", issue, "x", "/d", "/r", "/w", f"factory/{issue}", "main")
+    async def setup_job(args: SetupArgs) -> Job:
+        issue = args.issue
+        return Job(f"{issue:03d}-x", issue, "x", "/d", "/r", "/w", f"factory/{issue}", "main", args.flow)
 
     @activity.defn(name="run_intake")
     async def run_intake(_req: AgentRequest) -> IntakeResult:
@@ -124,4 +126,44 @@ async def test_queue_names_the_child_after_the_issue_key(key, child):
                     break
                 await asyncio.sleep(0.1)
             assert (await env.client.get_workflow_handle(child).describe()).id == child
+            await queue.terminate()
+
+
+async def test_queue_starts_implement_after_a_quick_fix_hand_off():
+    """The poll after HANDED_OFF sees the swapped label and starts the implement job."""
+    STATE.update(running=0, max=0, intakes=0, merged=0, polls=0)
+    handed_off, snapshots = asyncio.Event(), []
+
+    @activity.defn(name="list_queue_issues")
+    async def list_queue_issues() -> QueueSnapshot:
+        flow = FlowName.IMPLEMENT if handed_off.is_set() else FlowName.QUICK_FIX
+        snapshots.append(flow)
+        return QueueSnapshot([QueueIssue(5, False, False, "5", flow)], 1)
+
+    @activity.defn(name="run_intake")
+    async def run_intake(req: AgentRequest) -> IntakeResult:
+        decision = "HANDOFF" if req.role == "quick-fix-intake" else "ACCEPT"
+        return IntakeResult(decision, "low", [], False, "body", AgentResult())
+
+    @activity.defn(name="restart_intake")
+    async def restart_intake(_job: Job) -> None:
+        handed_off.set()  # the last activity of hand_off
+
+    replaced = {"list_queue_issues", "run_intake"}
+    acts = [a for a in activities(concurrency=1, issues=[])
+            if activity._Definition.from_callable(a).name not in replaced]
+    acts += [list_queue_issues, run_intake, restart_intake]
+    async with await WorkflowEnvironment.start_local() as env:
+        async with (Worker(env.client, task_queue=ORCHESTRATION_QUEUE,
+                           workflows=[ImplementWorkflow, QuickFixWorkflow, FactoryQueueWorkflow], activities=acts),
+                    Worker(env.client, task_queue=AGENTS_QUEUE, activities=acts),
+                    Worker(env.client, task_queue=GIT_QUEUE, activities=acts)):
+            queue = await env.client.start_workflow(FactoryQueueWorkflow.run, QueueInput(poll_seconds=0.1), id="q",
+                                                    task_queue=ORCHESTRATION_QUEUE)
+            for _ in range(100):
+                if STATE["merged"]:
+                    break
+                await asyncio.sleep(0.1)
+            assert await env.client.get_workflow_handle("factory-quick-fix-5").result() == Stage.HANDED_OFF
+            assert await env.client.get_workflow_handle("factory-job-5").result() == Stage.MERGED
             await queue.terminate()

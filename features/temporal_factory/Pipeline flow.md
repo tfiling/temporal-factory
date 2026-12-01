@@ -12,11 +12,12 @@ The factory runs several **flows** (Temporal workflows) built from shared **step
 | Flow | Workflow (id) | Started by | Note |
 |---|---|---|---|
 | `implement` | `ImplementWorkflow` (`factory-job-<issue key>`) | issue label `factory` (GitHub or Linear), or `cli run <issue>` | [[Implement]] |
+| `quick-fix` | `QuickFixWorkflow` (`factory-quick-fix-<issue key>`) | issue label `factory:quick-fix`, or `cli run <issue> --flow quick-fix` | [[Quick-fix]] |
 | `ci-dry-run` | `CiDryRunWorkflow` (`factory-ci-dry-run-<UTC YYYYMMDD-HHMMSS>`) | `cli dry-run [base]` | [[CI dry run]] |
 
 ## Dispatch
 
-`FactoryQueueWorkflow` (`factory/flows/queue.py`) polls `list_queue_issues`, which lists open issues from the configured tracker carrying any flow's `label` (`config.json` `flows`) and picks each issue's flow: the first entry in `flows` whose label the issue has. The queue starts that flow as a child workflow (`factory/flows/registry.py`: class and workflow id) while fewer than `concurrency` flows are working; waiting flows (`needs-info`, `needs-human`) don't count. The queue tracks at most one open job per issue across flows: if its labels now resolve to another flow while a tracked job is working or waiting, the queue logs a warning and starts nothing (author replies still go to the open job). Jobs started with `cli run` aren't tracked ([[One job per issue guard]]). To switch flows, let the first job end (merged, rejected or failed), then relabel. A failed poll (`list_queue_issues` raises after its retries, e.g. on an invalid `config.json`) is logged and nothing is dispatched until the next poll; issues whose flow the queue can't start are skipped with a warning. Flows started by the queue report back with the `job_state` signal (`FactoryWorkflow.notify`) when they start waiting, resume after an author reply or human feedback, or end, keyed by workflow id (when the queue relays an author reply it also marks the job `resuming` itself until the job reports); flows started from the CLI have no parent and don't report. Code never changes while workflows run, so flows carry no replay-safety code ([[Temporal setup decisions#Deploys: no replay safety]]). The issue commands (`run`, `status`, `merged`, `replied`, `feedback`, `reject`) take `--flow <name>` to target an issue-driven flow by hand (default `implement`).
+`FactoryQueueWorkflow` (`factory/flows/queue.py`) polls `list_queue_issues`, which lists open issues from the configured tracker carrying any flow's `label` (`config.json` `flows`) and picks each issue's flow: the first entry in `flows` whose label the issue has. The queue starts that flow as a child workflow (`factory/flows/registry.py`: class and workflow id) while fewer than `concurrency` flows are working; waiting flows (`needs-info`, `needs-human`) don't count. The queue tracks at most one open job per issue across flows: if its labels now resolve to another flow while a tracked job is working or waiting, the queue logs a warning and starts nothing (author replies still go to the open job). Jobs started with `cli run` aren't tracked ([[One job per issue guard]]). To switch flows, let the first job end (merged, rejected, handed off or failed), then relabel. `quick-fix` is listed before `implement`, so an issue with both labels runs `quick-fix`. A hand-off ends the job as `handed-off` after swapping the flow labels; the queue drops it and the next poll starts the other flow (`factory-job-<issue key>`). A poll that runs between the label edit and that report hits the one-job guard and starts it one poll later. A failed poll (`list_queue_issues` raises after its retries, e.g. on an invalid `config.json`) is logged and nothing is dispatched until the next poll; issues whose flow the queue can't start are skipped with a warning. Flows started by the queue report back with the `job_state` signal (`FactoryWorkflow.notify`) when they start waiting, resume after an author reply or human feedback, or end, keyed by workflow id (when the queue relays an author reply it also marks the job `resuming` itself until the job reports); flows started from the CLI have no parent and don't report. Code never changes while workflows run, so flows carry no replay-safety code ([[Temporal setup decisions#Deploys: no replay safety]]). The issue commands (`run`, `status`, `merged`, `replied`, `feedback`, `reject`) take `--flow <name>` to target an issue-driven flow by hand (default `implement`).
 
 ## Issue trackers
 
@@ -40,9 +41,10 @@ The factory runs several **flows** (Temporal workflows) built from shared **step
 
 | Step | Module | Does |
 |---|---|---|
-| `intake`, `wait_for_author`, `reject_at_intake` | `steps/intake.py` | intake agent; NEEDS-INFO: comment, label, wait for the author (then `restart_intake`) or a reject; REJECT: comment, remove the flow's label |
-| `prepare` | `steps/prepare.py` | route reviewers, intake comment, worktree, spec writer |
-| `build_round`, `build_rounds` | `steps/build.py` | build → verify → gate → PR → reviews; rounds until reviewed, then ship; escalates when the builder is blocked, the build can't be gated, rounds run out or the merge fails |
+| `intake`, `wait_for_author`, `reject_at_intake` | `steps/intake.py` | intake agent (`role`, `message`); NEEDS-INFO: comment, label, wait for the author (then `restart_intake`) or a reject; REJECT: comment, remove the flow's label |
+| `hand_off` | `steps/intake.py` | comment, swap the flow labels, `restart_intake` (archives `intake.md`), end as `handed-off` |
+| `prepare` | `steps/prepare.py` | route reviewers (limited to `lenses` if given), intake comment, worktree, spec writer (unless `write_spec=False`) |
+| `build_round`, `build_rounds` | `steps/build.py` | (`builder` role) build → verify → gate → PR → reviews; rounds until reviewed, then ship; escalates when the builder is blocked, the build can't be gated, rounds run out or the merge fails |
 | `approve_and_merge` | `steps/ship.py` | approver, then `sync_and_merge` |
 | `wait_for_human` | `steps/human.py` | escalate, wait for feedback / reject / merged |
 
@@ -57,7 +59,7 @@ flowchart LR
 
     subgraph worker [worker container]
         orch["orchestration queue<br/>flows (registry), FactoryQueueWorkflow, route_job"]
-        agents["agents queue<br/>intake, spec-writer, builder, reviewer, approver"]
+        agents["agents queue<br/>intake, spec-writer, builder (and quick-fix roles), reviewer, approver"]
         git["git queue<br/>setup_job, comment_issue, edit_labels, list_queue_issues, restart_intake (via tracker),<br/>setup_dry_run, ensure_pr, create_worktree, verify_build, run_gate,<br/>sync_and_merge, cleanup_worktree,<br/>escalate_job, write_feedback, reject_job"]
     end
 

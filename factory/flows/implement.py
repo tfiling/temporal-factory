@@ -9,7 +9,7 @@ from temporalio import workflow
 
 with workflow.unsafe.imports_passed_through():
     from factory.activities.issues import setup_job
-    from factory.core.models import FlowName, Stage
+    from factory.core.models import FlowName, SetupArgs, Stage
 
 from factory.flows.base import FactoryWorkflow
 from factory.flows.options import GIT
@@ -28,7 +28,7 @@ class ImplementWorkflow(FactoryWorkflow):
         return await self.reporting(self._run(issue))
 
     async def _run(self, issue: int) -> Stage:
-        job = await workflow.execute_activity(setup_job, issue, **GIT)
+        job = await workflow.execute_activity(setup_job, SetupArgs(issue, self.flow), **GIT)
         self.job_dir = job.dir
         result = await intake(self, job)
         if result is None:  # rejected while waiting for the author

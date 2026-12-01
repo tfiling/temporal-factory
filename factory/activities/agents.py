@@ -15,11 +15,15 @@ from factory.core.parsing import body_after_header, first_line, header, section
 PROMPTS = Path(__file__).parents[1] / "prompts"
 TOOLS = {
     "intake": ["Read", "Grep", "Glob", "Write"],
+    "quick-fix-intake": ["Read", "Grep", "Glob", "Write"],
     "spec-writer": ["Read", "Grep", "Glob", "Bash", "Write"],
     "builder": ["Read", "Grep", "Glob", "Bash", "Edit", "Write"],
+    "quick-fix-builder": ["Read", "Grep", "Glob", "Bash", "Edit", "Write"],
 }
+# The DECISION values of each intake role; these roles run in the main checkout (no worktree yet).
+INTAKE_DECISIONS = {"intake": {"ACCEPT", "NEEDS-INFO", "REJECT"}, "quick-fix-intake": {"ACCEPT", "HANDOFF"}}
 REVIEWER_TOOLS = ["Read", "Grep", "Glob", "Bash", "Write"]  # also the approver's
-PORT_OFFSET = {"builder": 0, "reviewer-ux": 1, "reviewer-ui": 2}  # dev-server port = base + step*issue + offset
+PORT_OFFSET = {"builder": 0, "quick-fix-builder": 0, "reviewer-ux": 1, "reviewer-ui": 2}  # dev-server port = base + step*issue + offset
 
 
 def job_header(req: AgentRequest) -> str:
@@ -37,7 +41,7 @@ async def _run_agent(req: AgentRequest) -> AgentResult:
         system_prompt=(PROMPTS / f"{req.role}.md").read_text(),
         allowed_tools=TOOLS.get(req.role, REVIEWER_TOOLS),
         model=cfg.models[req.model or cfg.roles[req.role]],
-        cwd=req.job.repo if req.role == "intake" else req.job.worktree,
+        cwd=req.job.repo if req.role in INTAKE_DECISIONS else req.job.worktree,
         add_dirs=[req.job.dir],
         permission_mode="bypassPermissions",
         resume=req.session_id,
@@ -61,7 +65,7 @@ async def run_intake(req: AgentRequest) -> IntakeResult:
         raise ApplicationError("intake wrote no intake.md", non_retryable=True)
     h = header(path)
     decision = h.get("DECISION", "")
-    if decision not in {"ACCEPT", "NEEDS-INFO", "REJECT"}:
+    if decision not in INTAKE_DECISIONS[req.role]:
         raise ApplicationError(f"intake.md has DECISION {decision!r}", non_retryable=True)
     surfaces = [s.strip() for s in h.get("SURFACES", "none").split(",") if s.strip() not in ("", "none")]
     return IntakeResult(decision=decision, risk=h.get("RISK", "").lower(), surfaces=surfaces,

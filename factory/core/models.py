@@ -25,6 +25,7 @@ class Stage(str, Enum):
     CHECKS = "checks"  # CI dry run: running the gate on the base branch
     PASSED = "passed"  # CI dry run: terminal
     CHECKS_FAILED = "checks-failed"  # CI dry run: terminal
+    HANDED_OFF = "handed-off"  # terminal: the issue moved to another flow
 
 
 class LabelKind(str, Enum):
@@ -38,6 +39,7 @@ class FlowName(str, Enum):
     """A key of config `flows` and of flows/registry.py `FLOWS`."""
     IMPLEMENT = "implement"
     CI_DRY_RUN = "ci-dry-run"
+    QUICK_FIX = "quick-fix"
 
 
 @dataclass
@@ -50,8 +52,15 @@ class Job:
     worktree: str
     branch: str
     base: str
+    flow: FlowName
     max_rounds: int = 3
     issue_ref: str = ""  # #12 | BAR-12; empty when the flow has no issue (CI dry run)
+
+
+@dataclass
+class SetupArgs:
+    issue: int
+    flow: FlowName
 
 
 @dataclass
@@ -63,7 +72,7 @@ class DryRunInput:
 @dataclass
 class AgentRequest:
     job: Job
-    role: str  # intake | spec-writer | builder | reviewer-<lens>
+    role: str  # a prompt name: intake, builder, quick-fix-builder, reviewer-<lens>, ...
     message: str
     round: int = 1
     session_id: str | None = None
@@ -86,7 +95,7 @@ class AgentResult:
 
 @dataclass
 class IntakeResult:
-    decision: str  # ACCEPT | NEEDS-INFO | REJECT
+    decision: str  # intake: ACCEPT | NEEDS-INFO | REJECT; quick-fix-intake: ACCEPT | HANDOFF
     risk: str
     surfaces: list[str]
     rescoped: bool
@@ -199,3 +208,4 @@ class LabelChange:
     add: list[LabelKind] = field(default_factory=list)
     remove: list[LabelKind] = field(default_factory=list)
     remove_flow_label: FlowName | None = None  # also remove this flow's trigger label (flows.<name>.label)
+    add_flow_label: FlowName | None = None  # add this flow's trigger label

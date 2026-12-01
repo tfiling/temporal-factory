@@ -9,7 +9,7 @@ from temporalio.exceptions import ActivityError, ApplicationError
 from temporalio.testing import WorkflowEnvironment
 from temporalio.worker import Worker
 
-from factory.core.models import (GIT_QUEUE, ORCHESTRATION_QUEUE, DryRunInput, GateRequest, GateResult, Job,
+from factory.core.models import (GIT_QUEUE, ORCHESTRATION_QUEUE, DryRunInput, FlowName, GateRequest, GateResult, Job,
                                  Stage)
 from factory.flows.base import FactoryWorkflow
 from factory.flows.ci_dry_run import CiDryRunWorkflow
@@ -23,7 +23,7 @@ def make_activities(verdict="PASS", gate_error=False, cleanup_error=False):
     @activity.defn(name="setup_dry_run")
     async def setup_dry_run(inp: DryRunInput) -> Job:
         CALLS.append(f"setup_dry_run:{inp.key}")
-        return Job(f"dry-run-{inp.key}", 0, "dry", f"/d/{inp.key}", "/r", "/w", "factory/dry", inp.base or "main")
+        return Job(f"dry-run-{inp.key}", 0, "dry", f"/d/{inp.key}", "/r", "/w", "factory/dry", inp.base or "main", FlowName.CI_DRY_RUN)
 
     @activity.defn(name="create_worktree")
     async def create_worktree(_job: Job) -> None:

@@ -9,7 +9,7 @@ from temporalio.worker import Worker
 
 from factory.core.models import (AGENTS_QUEUE, GIT_QUEUE, ORCHESTRATION_QUEUE, AgentRequest, AgentResult, FlowName,
                                  BuildResult, DecisionResult, GateResult, IntakeResult, Job, MergeResult, PrInfo,
-                                 QueueInput, QueueIssue, QueueSnapshot, ReviewResult)
+                                 QueueInput, QueueIssue, QueueSnapshot, ReviewResult, SetupArgs)
 from factory.flows.base import FactoryWorkflow
 from factory.flows.implement import ImplementWorkflow
 from factory.flows.queue import FactoryQueueWorkflow
@@ -28,8 +28,9 @@ def make_activities(st):
         return QueueSnapshot([QueueIssue(n, False, False, str(n), FlowName.IMPLEMENT) for n in st["issues"]], 1)
 
     @activity.defn(name="setup_job")
-    async def setup_job(issue: int) -> Job:
-        return Job(f"{issue:03d}-x", issue, "x", "/d", "/r", "/w", f"factory/{issue}", "main")
+    async def setup_job(args: SetupArgs) -> Job:
+        issue = args.issue
+        return Job(f"{issue:03d}-x", issue, "x", "/d", "/r", "/w", f"factory/{issue}", "main", args.flow)
 
     @activity.defn(name="run_intake")
     async def run_intake(req: AgentRequest) -> IntakeResult:

@@ -9,6 +9,7 @@ with workflow.unsafe.imports_passed_through():
 from factory.flows.base import FactoryWorkflow
 from factory.flows.ci_dry_run import CiDryRunWorkflow
 from factory.flows.implement import ImplementWorkflow
+from factory.flows.quick_fix import QuickFixWorkflow
 
 
 @dataclass(frozen=True)
@@ -21,6 +22,7 @@ class FlowSpec:
 FLOWS: dict[FlowName, FlowSpec] = {
     FlowName.IMPLEMENT: FlowSpec(ImplementWorkflow, "factory-job", issue_driven=True),  # id `factory-job-<issue key>`: the CLI and docs use it
     FlowName.CI_DRY_RUN: FlowSpec(CiDryRunWorkflow, "factory-ci-dry-run", issue_driven=False),
+    FlowName.QUICK_FIX: FlowSpec(QuickFixWorkflow, "factory-quick-fix", issue_driven=True),
 }
 assert set(FLOWS) == set(FlowName), "every FlowName needs a FLOWS entry"
 

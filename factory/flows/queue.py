@@ -20,7 +20,7 @@ with workflow.unsafe.imports_passed_through():
 
 from factory.flows.registry import FLOWS, workflow_id
 
-TERMINAL = {Stage.MERGED, Stage.REJECTED, Stage.FAILED, Stage.PASSED, Stage.CHECKS_FAILED}
+TERMINAL = {Stage.MERGED, Stage.REJECTED, Stage.FAILED, Stage.PASSED, Stage.CHECKS_FAILED, Stage.HANDED_OFF}
 WAITING = {Stage.NEEDS_INFO, Stage.NEEDS_HUMAN}
 QUEUE_ID = "factory-queue"
 

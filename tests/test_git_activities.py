@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from factory.activities.git import create_worktree
-from factory.core.models import Job
+from factory.core.models import FlowName, Job
 from factory.core.shell import run
 
 
@@ -19,7 +19,7 @@ def test_worktree_inside_clone_is_excluded_and_idempotent(tmp_path):
     run(["git", "clone", str(origin), str(repo)])
 
     job = Job("001-x", 1, "x", str(tmp_path / "job"), str(repo), str(repo / ".worktrees" / "001-x"),
-              "factory/001-x", "main")
+              "factory/001-x", "main", FlowName.IMPLEMENT)
     create_worktree(job)
     create_worktree(job)  # second call is a no-op
 

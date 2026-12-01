@@ -1,6 +1,6 @@
 # Temporal Factory
 
-A software factory built on [Temporal](https://temporal.io): durable workflows that take an issue labeled `factory` (GitHub, or one Linear team), produce code changes, and deliver them as a merged PR on the configured repo. It is a Temporal port of [`examples/software-factory-claude-code-v2`](examples/software-factory-claude-code-v2/README.md): workflow code replaces the LLM orchestrator, and each agent is an activity running Claude via the Claude Agent SDK.
+A software factory built on [Temporal](https://temporal.io): durable workflows that take an issue labeled `factory` (or `factory:quick-fix` for small fixes; GitHub, or one Linear team), produce code changes, and deliver them as a merged PR on the configured repo. It is a Temporal port of [`examples/software-factory-claude-code-v2`](examples/software-factory-claude-code-v2/README.md): workflow code replaces the LLM orchestrator, and each agent is an activity running Claude via the Claude Agent SDK.
 
 `issue` → intake → route → spec → [build → gate → review]* → approve → merge
 

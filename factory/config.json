@@ -1,5 +1,5 @@
 {
-  "tracker": { "kind": "linear" },
+  "tracker": { "kind": "linear", "team": "BAR" },
   "concurrency": 3,
   "max_rounds": 3,
   "base_branch": "main",
@@ -17,8 +17,10 @@
   },
   "roles": {
     "intake": "opus",
+    "quick-fix-intake": "opus",
     "spec-writer": "opus",
     "builder": "opus",
+    "quick-fix-builder": "sonnet",
     "approver": "opus"
   },
   "routing": {
@@ -33,6 +35,7 @@
   "protected_paths": [".github/workflows/*"],
   "checks_cmd": "bash /app/checks.sh",
   "flows": {
+    "quick-fix": { "label": "factory:quick-fix" },
     "implement": { "label": "factory" },
     "ci-dry-run": {}
   }
