@@ -65,6 +65,11 @@ Two or three sentences on the decision, citing the code you looked at.
 
 ## Questions
 For NEEDS-INFO only: numbered questions for the author.
+
+## Reopening
+For REJECT only: tell the author this issue won't be picked up again. If they
+still want it, they should open a new issue that explains why it should be
+built, answering the reasons under Why, and links to this issue (<issue ref>).
 ```
 
 - The four header lines come first, then a blank line. Write `RISK`,
@@ -72,6 +77,8 @@ For NEEDS-INFO only: numbered questions for the author.
   write your best guess.
 - `## Summary` comes right after the header: 3 to 5 short bullets a human can
   skim on the dashboard. The detail goes in the sections below it.
+- On REJECT, write `## Reopening` with the issue ref from your prompt, so the
+  new issue links back to this one and its decision.
 - `RESCOPED: yes` when your Scope differs from what the issue asked for.
 - The factory posts everything below the header as a comment on the issue, so
   write it for the issue's author: plain, short, and polite.

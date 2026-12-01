@@ -21,6 +21,30 @@ A `quick-fix` flow, picked by its own label through the `flows` section of `conf
 - **R4** Same outcomes as `implement`: a PR on success, a human question or failure otherwise. A gate FAIL is a return value.
 - **R5** Diagram note `Flows/Quick-fix.md`, and `Pipeline flow.md` updated where shared parts change.
 - **R6** A change with security impact (intake rates `SURFACES: security`) is never a quick fix, however small: it is handed off to `implement`, which runs the security reviewer. The quick-fix intake answers HANDOFF for it, and the flow hands off an ACCEPT with a security surface anyway.
+- **R7** Hand-offs go one way only, from `quick-fix` to `implement`. Nothing ever hands an issue from `implement` to `quick-fix` (see [[#Hand-off]]).
+
+## Hand-off
+**Direction: `quick-fix` → `implement` only.** `implement` is the full flow: a spec, all reviewers and an intake that can ask the author or reject. Every issue the quick-fix flow can't finish safely ends up there. No path leads back.
+
+**When it happens.** The only hand-off point is quick-fix intake, before any worktree, branch or PR exists:
+- The intake answers `HANDOFF`: the issue isn't small, needs a design or product decision, touches a sensitive area, needs a review beyond code and UI, or lacks details the builder needs.
+- The intake answers `ACCEPT` with `SURFACES: security` (R6).
+
+After intake accepts, trouble (builder BLOCKED, rounds exhausted, approver ESCALATE, merge failure) goes to a human, as in `implement`. There is no mid-build hand-off ([[No mid-build hand-off]]).
+
+**What it does** (`hand_off` in `factory/flows/steps/intake.py`):
+1. Comments the intake body on the issue, headed "handed to `implement`".
+2. Removes `factory:quick-fix` and adds `factory`.
+3. Archives `intake.md` as `intake-<k>.md` in the job folder (`restart_intake`).
+4. Ends the quick-fix workflow as `handed-off`. The queue drops the job, and its next poll starts `implement` (`factory-job-<key>`), which reuses the same job folder.
+
+`implement`'s intake reads the archived quick-fix intake. If its `## Why` lists missing details, it asks the author for them (NEEDS-INFO). It can also reject the issue.
+
+**No way back.**
+- `implement`'s intake decides only ACCEPT, NEEDS-INFO or REJECT. It has no HANDOFF, and no `implement` step adds `factory:quick-fix`.
+- An issue that `implement` finds small still runs the full `implement` flow.
+- Relabeling a handed-off issue to `factory:quick-fix` by hand isn't supported. The queue starts nothing: `factory-quick-fix-<key>` already completed, and the queue never reuses the id of a completed run. While the `implement` job is open, the one-job-per-issue guard also blocks it.
+- To get the quick-fix path for an issue, label it `factory:quick-fix` before any flow runs it.
 
 ## Open questions
 - Which steps and roles are dropped (for example intake/planning)? What is the default `max_rounds`?
@@ -39,6 +63,7 @@ A `quick-fix` flow, picked by its own label through the `flows` section of `conf
       - Quick-fix intake only answers ACCEPT or HANDOFF.
       - Security impact (`SURFACES: security`) is never a quick fix (R6).
       - Mid-build trouble goes to a human; no automatic mid-build handoff in v1.
+      - Hand-offs go one way, `quick-fix` → `implement`; never back (R7).
       - See [[Quick-fix]] for the built flow.
 - Should the flow escalate to `implement` when the fix turns out not to be small, or just fail?
     - Answer and decisions made: Yes. See my above answers

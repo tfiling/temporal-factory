@@ -14,7 +14,6 @@ Tech debt, gaps and limitations, one note each. One line per note here; add a li
 - [[No mid-build hand-off]] — a quick fix that grows after intake goes to a human, not to `implement`.
 - [[Quick-fix reviewer list is duplicated]] — `REVIEWERS` and the quick-fix intake prompt must match.
 - [[No per-flow config]] — `max_rounds` and models are global.
-- [[Handed-off flow can't rerun]] — a flow that already completed for an issue isn't started again.
 
 ## Issue trackers
 - [[Single Linear team]] — one team per deployment.
