@@ -40,7 +40,7 @@ Not a quick fix, or the issue is incomplete: intake `HANDOFF` → comment, swap 
 - **No spec.** The quick-fix intake restates the issue's acceptance criteria in `intake.md` (`## Acceptance criteria`) and invents nothing.
   - The builder, reviewers and approver use `issue.md` + `intake.md` when `spec.md` is absent.
   - `ensure_pr` falls back to `build.md`'s `## Summary` and `job.title`.
-- **Mid-build trouble** (builder BLOCKED, budget exhausted, approver ESCALATE) goes to `wait_for_human`, as in implement (R4). v1 has no automatic mid-build handoff; record it as a known limitation.
+- **Mid-build trouble.** A blocked builder or exhausted rounds hand off to `implement` (`hand_off_build`: discard the build, comment, swap labels, fail the workflow). Approver ESCALATE, an ungateable build and a merge failure go to `wait_for_human`, as in implement (R4). The human fixes and merges by hand or rejects ([[Quick-fix escalation to implement]]).
 
 ### Steps
 1. **Core** (`core/models.py`)
@@ -116,3 +116,4 @@ Not a quick fix, or the issue is incomplete: intake `HANDOFF` → comment, swap 
 - 2026-12-01: implemented. Added the missing `tracker.team` (`BAR`) to `config.json`; all tests pass.
 - 2026-12-01: security impact made part of the feature definition (PRD R6): the intake prompt requires HANDOFF for `SURFACES: security`; the safety net's hand-off comment now says why.
 - 2026-12-01: `REVIEWERS` is now the only reviewer list (sent to intake in its task message), replacing the copy in the prompt.
+- 2026-12-01: mid-build hand-off: a blocked builder or exhausted rounds close the PR, delete the branch and worktree, move the build into `quick-fix-build/`, comment, swap the labels and fail the workflow. Approver escalation stays with a human; follow-up in [[Quick-fix escalation to implement]]. Removed the known limitation "No mid-build hand-off".

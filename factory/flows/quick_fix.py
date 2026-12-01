@@ -1,10 +1,13 @@
 """QuickFixWorkflow: a small, fully described issue → merged PR, without a spec.
 
-intake → (hand off to implement | route → [build → gate → review]* → approve → merge). Escalates like implement.
+intake → (hand off to implement | route → [build → gate → review]* → approve → merge). A blocked builder or
+exhausted rounds discard the build, hand the issue to implement and fail this workflow; other trouble escalates
+to a human, as in implement.
 Keep features/temporal_factory/Flows/Quick-fix.md in sync with any change here.
 """
 
 from temporalio import workflow
+from temporalio.exceptions import ApplicationError
 
 with workflow.unsafe.imports_passed_through():
     from factory.activities.issues import setup_job
@@ -13,7 +16,8 @@ with workflow.unsafe.imports_passed_through():
 from factory.flows.base import FactoryWorkflow
 from factory.flows.options import GIT
 from factory.flows.steps.build import build_rounds
-from factory.flows.steps.intake import hand_off, intake
+from factory.flows.steps.hand_off import hand_off
+from factory.flows.steps.intake import intake
 from factory.flows.steps.prepare import prepare
 
 REVIEWERS = ("code", "ui")
@@ -37,8 +41,13 @@ class QuickFixWorkflow(FactoryWorkflow):
                               message="Decide whether this is a quick fix and write intake.md. "
                                       f"Reviews available to a quick fix: {', '.join(REVIEWERS)}.")
         if result.decision == "HANDOFF":
-            return await hand_off(self, job, result, FlowName.IMPLEMENT)
+            return await hand_off(self, job, FlowName.IMPLEMENT, result.body)
         if "security" in result.surfaces:  # PRD R6: never a quick fix; the prompt forbids this ACCEPT
-            return await hand_off(self, job, result, FlowName.IMPLEMENT, note=SECURITY_NOTE)
+            return await hand_off(self, job, FlowName.IMPLEMENT, f"{SECURITY_NOTE}\n\n{result.body}")
         reviewers = await prepare(self, job, result, write_spec=False, lenses=REVIEWERS)
-        return await build_rounds(self, job, reviewers, message="Fix the issue.", builder="quick-fix-builder")
+        stage = await build_rounds(self, job, reviewers, message="Fix the issue.", builder="quick-fix-builder",
+                                   hand_off_to=FlowName.IMPLEMENT)
+        if stage is Stage.HANDED_OFF:  # the fix wasn't quick after all: fail, so it shows as one
+            raise ApplicationError(f"handed to implement in round {self.round}: the quick fix couldn't finish "
+                                   f"(see the issue comment)", type="QuickFixTooComplex", non_retryable=True)
+        return stage

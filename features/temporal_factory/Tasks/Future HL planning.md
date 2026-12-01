@@ -10,6 +10,12 @@
 - Detect the PR has conflicts and resolve them
 - Stage enum per workflow kind
 - Run temporal workflows on a micro vm (instead of docker) and the code base(barav-logistics) and tests would run in docker containers over temporal's micro vm
+	- Potential prompt I composed in the past:
+	  `We have an issue where we would like to run the target repo dev env using docker but our temporal project also runs on docker and AFAIK it is problematic to run docker container indise a docker container.
+  We would like to consider changing our architecture to run temporal services or at least the temporal worker using MicroVMs so we could support target projects that use docker as part of their local dev env
+  See this research @"features/temporal_factory/Research/Can MicroVM run docker containers?.md" for additional context.
+  I want you to plan such a transition project in a very detailed way in docs under "features/temporal_factory/Tasks/Run temporal in MicroVM" in as many md files and you would like. I expect the end result to
+  include a full iplementation plan. I want you to make all of the decisions required for such project and only specify the tradeoffs and motiviations for these decisions`
 - Make sure that label values are fully configurable and nothing would break if we change them
 - 
 

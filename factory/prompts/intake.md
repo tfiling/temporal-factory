@@ -18,6 +18,11 @@ that, scoped so it can land as one small pull request.
    quick-fix flow (`DECISION: HANDOFF`, or `ACCEPT` with a `security` surface)
    asked nothing: it handed the issue to you. Under `## Why` it may list missing
    details; ask the author for those the code doesn't answer (NEEDS-INFO).
+   A quick-fix `DECISION: ACCEPT` next to a `quick-fix-build/` folder means a
+   quick fix was tried and stopped: its builder was blocked or its rounds ran
+   out. The factory's hand-off comment in `issue.md` says why, and the folder
+   holds its `build.md` and round reviews. Its branch and PR are gone; scope
+   the full change, and don't reject the issue for having been tried.
 3. `AGENTS.md` (or `CLAUDE.md`) in the repo root, and the code the issue would
    touch, enough to judge scope and risk. Use Read, Grep and Glob with paths
    under the repo root.

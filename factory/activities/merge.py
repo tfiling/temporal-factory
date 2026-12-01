@@ -1,4 +1,4 @@
-"""Merge and cleanup (ported from factory/bin/job `cmd_merge` and the terminal-stage cleanup)."""
+"""Merge and cleanup (ported from factory/bin/job `cmd_merge` and the terminal-stage cleanup), and discarding a build."""
 
 from pathlib import Path
 
@@ -7,7 +7,7 @@ from temporalio import activity
 from factory.activities.gate import do_gate
 from factory.activities.github import gh, gh_json
 from factory.core.config import load_config
-from factory.core.models import GateRequest, Job, MergeRequest, MergeResult
+from factory.core.models import GateRequest, Job, MergeRequest, MergeResult, TextArgs
 from factory.core.shell import run
 
 
@@ -46,3 +46,32 @@ def cleanup_worktree(job: Job) -> None:
     if Path(job.worktree).exists():
         run(["git", "worktree", "remove", "--force", job.worktree], cwd=job.repo, check=False)
     run(["git", "branch", "-D", job.branch], cwd=job.repo, check=False)
+
+
+# What a build leaves in the job folder; discard_build moves it aside so the next flow starts clean.
+BUILD_ARTIFACTS = ("build.md", "decision.md", "feedback-*.md", "round-*")
+
+
+@activity.defn
+def discard_build(a: TextArgs) -> str:
+    """Drop the job's build so another flow can start over: close the PR (commenting `a.text`), delete the
+    branch on origin and locally, remove the worktree, and move the build artifacts into `<flow>-build[-k]/`
+    in the job folder. Returns that folder's name, or "" when there was nothing to move. Idempotent."""
+    job = a.job
+    if a.pr and gh_json("pr", "view", str(a.pr), "--json", "state")["state"] == "OPEN":
+        gh("pr", "close", str(a.pr), "--comment", a.text)
+    run(["git", "push", "origin", "--delete", job.branch], cwd=job.repo, check=False)  # may never have been pushed
+    cleanup_worktree(job)
+    d = Path(job.dir)
+    staging = d / ".discarding"  # survives a retry halfway through the moves
+    for path in sorted({p for pattern in BUILD_ARTIFACTS for p in d.glob(pattern)}):
+        staging.mkdir(exist_ok=True)
+        path.rename(staging / path.name)
+    if not staging.exists():
+        return ""
+    name, k = f"{job.flow.value}-build", 1
+    while (d / name).exists():
+        k += 1
+        name = f"{job.flow.value}-build-{k}"
+    staging.rename(d / name)
+    return name

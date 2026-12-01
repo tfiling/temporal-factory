@@ -30,12 +30,12 @@ flowchart TD
         pr --> reviews[/"Routed reviewers in REVIEWERS, in parallel"/]
     end
 
-    build -->|BLOCKED| human
+    build -->|BLOCKED| midoff
     verify -->|problem| human
     gate -->|FAIL, rounds left| build
     reviews -->|CHANGES, rounds left| build
-    gate -->|FAIL, no rounds left| human
-    reviews -->|CHANGES, no rounds left| human
+    gate -->|FAIL, no rounds left| midoff
+    reviews -->|CHANGES, no rounds left| midoff
     reviews -->|all PASS| approver[/"Approver agent (Opus)<br/>decision.md"/]
     approver -->|ESCALATE| human
     approver -->|APPROVE| merge[sync_and_merge]
@@ -46,15 +46,31 @@ flowchart TD
     human -->|feedback signal<br/>round budget resets| build
     human -->|reject signal| rejected([rejected])
     human -->|pr_merged signal| merged
+
+    midoff["hand_off_build<br/>discard_build: close PR, delete branch + worktree,<br/>move build artifacts to quick-fix-build/;<br/>comment, restart_intake, swap label to factory"]
+    midoff --> failed([workflow fails: QuickFixTooComplex<br/>queue starts implement])
 ```
 
 - **Not a quick fix:** any change with security impact (`SURFACES: security`), however small; the prompt makes intake answer HANDOFF for it. If intake still ACCEPTs one, the flow hands off anyway and the comment says why.
 - **Intake** only answers ACCEPT or HANDOFF: it never asks the author, rejects or closes the issue. An incomplete issue is handed off with the missing details under `## Why`, and [[Implement]]'s intake asks for them. Hand-offs go one way only: `implement` never hands an issue back ([[PRD - Quick-fix flow#Hand-off]]).
 - **Reviewers:** `REVIEWERS` (`quick_fix.py`) is the only list. It filters the routed set ([[Implement#Reviewer routing]]; models come from `routing` and `surface_reviewers`), and intake receives it in its task message, so its prompt names no reviewers. A unit test checks that each entry has a prompt and is selected by routing.
 - **No spec:** builder, reviewers and approver work from `issue.md` and `intake.md` (`## Acceptance criteria`).
-- **Rounds** use the global `max_rounds`. Trouble after intake escalates to a human, as in implement ([[No mid-build hand-off]]).
-- Cleanup, escalation and merge behave as in [[Implement]]. A hand-off happens before the worktree exists and runs no cleanup.
+- **Rounds** use the global `max_rounds`.
+- Cleanup, escalation and merge behave as in [[Implement]]. An intake hand-off happens before the worktree exists and runs no cleanup.
+
+## Mid-build hand-off
+
+A fix that turns out not to be quick goes to `implement`: when the builder writes `STATUS: BLOCKED`, or the rounds run out (the gate fails or reviewers ask for changes in round `max_rounds`). This also applies to rounds after a human's feedback. `build_rounds(..., hand_off_to=FlowName.IMPLEMENT)` runs `hand_off_build` instead of escalating:
+1. `discard_build`: closes the PR with a comment, deletes the branch on origin and locally, removes the worktree, and moves `build.md`, `decision.md`, `feedback-*.md` and `round-*/` into `quick-fix-build/` in the job folder (`-2`, `-3` if it exists). `implement` then starts from the base branch with a clean folder.
+2. Comments on the issue: the round it stopped in, why (the builder's `## Blocked`, or the last gate or review failure), and that the issue moves to `implement` and the branch and PR are gone.
+3. `restart_intake` archives the quick-fix `intake.md` as `intake-K.md`.
+4. Swaps `factory:quick-fix` for `factory`, last, so the queue can't start `implement` on a half-cleaned job.
+5. The workflow fails (`ApplicationError`, type `QuickFixTooComplex`, non-retryable). The queue drops the failed job and its next poll starts `implement`.
+
+If an activity fails before the label swap, the workflow fails with the issue still labeled `factory:quick-fix`. The queue may restart the quick fix, since it reuses failed workflow ids; `discard_build` and the label edit are idempotent.
+
+Other trouble still waits for a human: the build can't be gated (`verify_build`), the approver escalates, or the merge fails. The human fixes small issues by hand and merges (`cli merged`), sends feedback, or rejects a change that isn't a quick fix. Running `implement` after a reject currently starts from a dirty job folder: [[Quick-fix escalation to implement]].
 
 ## Job folder artifacts
 
-As in [[Implement#Job folder artifacts]], without `spec.md`. `intake.md` is written by the quick-fix intake; after a hand-off it is `intake-K.md`, and implement uses the same job folder.
+As in [[Implement#Job folder artifacts]], without `spec.md`. `intake.md` is written by the quick-fix intake; after a hand-off it is `intake-K.md`, and implement uses the same job folder. After a mid-build hand-off, the build's artifacts are in `quick-fix-build/`.

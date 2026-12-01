@@ -9,7 +9,8 @@ from temporalio.testing import WorkflowEnvironment
 from temporalio.worker import Worker
 
 from factory.core.models import (AGENTS_QUEUE, GIT_QUEUE, ORCHESTRATION_QUEUE, AgentRequest, AgentResult, Comment, BuildResult, DecisionResult, FlowName, GateResult,
-                            IntakeResult, Job, LabelChange, MergeResult, PrInfo, ReviewResult, SetupArgs)
+                            IntakeResult, Job, LabelChange, MergeResult, PrInfo, ReviewResult, SetupArgs,
+                            TextArgs)
 from factory.flows.implement import ImplementWorkflow
 
 JOB = Job("001-x", 1, "x", "/d", "/r", "/w", "factory/001-x", "main", FlowName.IMPLEMENT, max_rounds=3)
@@ -18,6 +19,7 @@ LABEL_CHANGES: list = []
 COMMENTS: list[str] = []  # comment_issue bodies
 REQUESTS: list[AgentRequest] = []  # builder and reviewer requests
 SETUPS: list[SetupArgs] = []
+DISCARDS: list[TextArgs] = []
 REJECT = ("reject", "no thanks")
 
 
@@ -31,6 +33,7 @@ def make_activities(decision=("ACCEPT",), build="READY", gates=("PASS",), review
     COMMENTS.clear()
     REQUESTS.clear()
     SETUPS.clear()
+    DISCARDS.clear()
     routed = routed or {"code": "haiku", "ux": "sonnet"}
     decisions, gates, approvals, merges = list(decision), list(gates), list(approvals), list(merges)
 
@@ -67,6 +70,12 @@ def make_activities(decision=("ACCEPT",), build="READY", gates=("PASS",), review
         REQUESTS.append(req)
         return BuildResult(build, "stuck" if build == "BLOCKED" else "", AgentResult("s1", 2.0))
 
+    @activity.defn(name="discard_build")
+    async def discard_build(a: TextArgs) -> str:
+        CALLS.append("discard_build")
+        DISCARDS.append(a)
+        return "quick-fix-build"
+
     @activity.defn(name="edit_labels")
     async def edit_labels(change: LabelChange) -> None:
         CALLS.append("edit_labels")
@@ -89,7 +98,7 @@ def make_activities(decision=("ACCEPT",), build="READY", gates=("PASS",), review
         rec("run_approver", lambda: DecisionResult(approvals.pop(0), "needs a look", AgentResult(cost_usd=1.0))),
         rec("sync_and_merge", lambda: MergeResult(merges.pop(0), "" if merges and merges[0] else "conflict")),
         rec("cleanup_worktree", None), rec("escalate_job", None), rec("write_feedback", 1),
-        rec("reject_job", None), rec("restart_intake", None),
+        rec("reject_job", None), rec("restart_intake", None), discard_build,
     ]
 
 

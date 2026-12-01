@@ -1,6 +1,7 @@
 """Build rounds: build → gate → review, repeated until reviewed, then approve and merge.
 
 Escalates to a human when rounds run out or something blocks; human feedback restarts the round budget.
+With `hand_off_to`, a blocked builder or exhausted rounds hand the issue to that flow instead.
 """
 
 import asyncio
@@ -12,10 +13,11 @@ with workflow.unsafe.imports_passed_through():
     from factory.activities.gate import run_gate
     from factory.activities.git import verify_build
     from factory.activities.github import ensure_pr
-    from factory.core.models import AgentRequest, GateRequest, Stage
+    from factory.core.models import AgentRequest, FlowName, GateRequest, Stage
 
 from factory.flows.base import FactoryWorkflow
 from factory.flows.options import GATE, GIT, agent_opts
+from factory.flows.steps.hand_off import hand_off_build
 from factory.flows.steps.human import wait_for_human
 from factory.flows.steps.ship import approve_and_merge
 
@@ -23,14 +25,15 @@ from factory.flows.steps.ship import approve_and_merge
 async def build_round(wf, job, reviewers: dict, rnd: int, message: str,
                       builder: str = "builder") -> tuple[str, str, str]:
     """One build → gate → review round. Returns (kind, message, why):
-    reviewed | retry (message for the next round, why if none is left) | escalate (why)."""
+    reviewed | retry (message for the next round, why if none is left) | blocked (why: the builder is) |
+    escalate (why)."""
     wf.stage = Stage.BUILD
     build = await workflow.execute_activity(
         run_builder, AgentRequest(job, builder, message, round=rnd, session_id=wf.session), **agent_opts(60))
     wf.cost_usd += build.agent.cost_usd
     wf.session = build.agent.session_id or wf.session
     if build.status == "BLOCKED":
-        return "escalate", "", f"The builder is blocked:\n\n{build.blocked}"
+        return "blocked", "", f"The builder is blocked:\n\n{build.blocked}"
     if problem := await workflow.execute_activity(verify_build, job, **GIT):
         return "escalate", "", f"The build can't be gated: {problem}"
 
@@ -63,8 +66,8 @@ async def build_round(wf, job, reviewers: dict, rnd: int, message: str,
 
 # This function never return None. Both wf.finish() and wait_for_human() return a non None value
 async def build_rounds(wf: FactoryWorkflow, job, reviewers: dict, message: str = "Build the spec.",
-                       builder: str = "builder") -> Stage:
-    """Build rounds until merged or a human ends the job. Returns the terminal stage."""
+                       builder: str = "builder", hand_off_to: FlowName | None = None) -> Stage:
+    """Build rounds until merged, handed off or a human ends the job. Returns the terminal stage."""
     rnd, limit = 0, job.max_rounds
     while True:
         rnd += 1
@@ -73,13 +76,15 @@ async def build_rounds(wf: FactoryWorkflow, job, reviewers: dict, message: str =
         if kind == "retry" and rnd < limit:
             message = next_message
             continue
+        if hand_off_to and kind in ("blocked", "retry"):  # retry here: no rounds left
+            return await hand_off_build(wf, job, hand_off_to, why)
 
         write_decision = True
         if kind == "reviewed":
             merged, why, write_decision = await approve_and_merge(wf, job, rnd)
             if merged:
                 return await wf.finish(job, Stage.MERGED)
-        # else: escalate now, or a retry with no rounds left
+        # else: blocked or escalate now, or a retry with no rounds left
         stage, message = await wait_for_human(wf, job, why, rnd, write_decision)
         # wait_for_human returns Stage.BUILD (the job's real status again) to mean "feedback came in,
         # build again"; any other stage is terminal. This avoids a None sentinel in a -> Stage step.

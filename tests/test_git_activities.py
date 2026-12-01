@@ -45,3 +45,36 @@ def test_ensure_repo_refuses_a_clone_of_another_repo(tmp_path, monkeypatch):
     for url in ("https://github.com/o/new.git", "git@github.com:O/New.git", "https://github.com/o/new"):
         run(["git", "remote", "set-url", "origin", url], cwd=repo)
         assert ensure_repo() == repo
+
+
+def test_discard_build_drops_the_branch_and_moves_the_build_aside(tmp_path, monkeypatch):
+    from factory.activities import merge
+    from factory.core.models import TextArgs
+    origin, repo = tmp_path / "origin.git", tmp_path / "repo"
+    run(["git", "init", "--bare", "-b", "main", str(origin)])
+    run(["git", "clone", str(origin), str(repo)])
+    run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "--allow-empty", "-m", "init"], cwd=repo)
+    run(["git", "push", "origin", "HEAD:main"], cwd=repo)
+    job_dir = tmp_path / "job"
+    (job_dir / "round-1").mkdir(parents=True)
+    for name in ("intake.md", "issue.md", "build.md", "decision.md", "feedback-1.md", "round-1/checks.md"):
+        (job_dir / name).write_text(name)
+    job = Job("001-x", 1, "x", str(job_dir), str(repo), str(repo / ".worktrees" / "001-x"), "factory/001-x", "main",
+              FlowName.QUICK_FIX)
+    create_worktree(job)
+    run(["git", "push", "origin", "factory/001-x"], cwd=job.worktree)
+    gh = []
+    monkeypatch.setattr(merge, "gh_json", lambda *a: {"state": "OPEN"})
+    monkeypatch.setattr(merge, "gh", lambda *a: gh.append(a))
+
+    assert merge.discard_build(TextArgs(job, "moved", 7)) == "quick-fix-build"
+    assert gh == [("pr", "close", "7", "--comment", "moved")]
+    assert not Path(job.worktree).exists()
+    assert run(["git", "branch", "--list", "factory/001-x"], cwd=repo).stdout.strip() == ""
+    assert run(["git", "ls-remote", "--heads", "origin", "factory/001-x"], cwd=repo).stdout.strip() == ""
+    assert sorted(p.name for p in job_dir.iterdir()) == ["intake.md", "issue.md", "quick-fix-build"]
+    assert sorted(p.name for p in (job_dir / "quick-fix-build").iterdir()) == [
+        "build.md", "decision.md", "feedback-1.md", "round-1"]
+    assert merge.discard_build(TextArgs(job, "moved")) == ""  # idempotent: nothing left to move
+    (job_dir / "build.md").write_text("again")
+    assert merge.discard_build(TextArgs(job, "moved")) == "quick-fix-build-2"  # never overwrites an earlier one

@@ -145,14 +145,18 @@ async def test_queue_starts_implement_after_a_quick_fix_hand_off():
         decision = "HANDOFF" if req.role == "quick-fix-intake" else "ACCEPT"
         return IntakeResult(decision, "low", [], False, "body", AgentResult())
 
+    @activity.defn(name="edit_labels")
+    async def edit_labels(_change) -> None:
+        handed_off.set()  # the last activity of hand_off; implement's run edits no labels here
+
     @activity.defn(name="restart_intake")
     async def restart_intake(_job: Job) -> None:
-        handed_off.set()  # the last activity of hand_off
+        pass
 
-    replaced = {"list_queue_issues", "run_intake"}
+    replaced = {"list_queue_issues", "run_intake", "edit_labels"}
     acts = [a for a in activities(concurrency=1, issues=[])
             if activity._Definition.from_callable(a).name not in replaced]
-    acts += [list_queue_issues, run_intake, restart_intake]
+    acts += [list_queue_issues, run_intake, edit_labels, restart_intake]
     async with await WorkflowEnvironment.start_local() as env:
         async with (Worker(env.client, task_queue=ORCHESTRATION_QUEUE,
                            workflows=[ImplementWorkflow, QuickFixWorkflow, FactoryQueueWorkflow], activities=acts),

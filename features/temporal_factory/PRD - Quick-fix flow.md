@@ -26,24 +26,26 @@ A `quick-fix` flow, picked by its own label through the `flows` section of `conf
 ## Hand-off
 **Direction: `quick-fix` → `implement` only.** `implement` is the full flow: a spec, all reviewers and an intake that can ask the author or reject. Every issue the quick-fix flow can't finish safely ends up there. No path leads back.
 
-**When it happens.** The only hand-off point is quick-fix intake, before any worktree, branch or PR exists:
+**When it happens.** At quick-fix intake, before any worktree, branch or PR exists:
 - The intake answers `HANDOFF`: the issue isn't small, needs a design or product decision, touches a sensitive area, needs a review beyond code and UI, or lacks details the builder needs.
 - The intake answers `ACCEPT` with `SURFACES: security` (R6).
 
-After intake accepts, trouble (builder BLOCKED, rounds exhausted, approver ESCALATE, merge failure) goes to a human, as in `implement`. There is no mid-build hand-off ([[No mid-build hand-off]]).
+And mid-build (decided 2026-12-01), when the builder is BLOCKED or the rounds run out. The build is discarded and `implement` starts over. Other trouble (the build can't be gated, approver ESCALATE, merge failure) goes to a human, as in `implement`. The human fixes and merges by hand, or rejects a change that isn't a quick fix; there is no hand-off from `needs-human` ([[Quick-fix escalation to implement]]).
 
-**What it does** (`hand_off` in `factory/flows/steps/intake.py`):
+**What it does at intake** (`hand_off` in `factory/flows/steps/hand_off.py`):
 1. Comments the intake body on the issue, headed "handed to `implement`".
-2. Removes `factory:quick-fix` and adds `factory`.
-3. Archives `intake.md` as `intake-<k>.md` in the job folder (`restart_intake`).
+2. Archives `intake.md` as `intake-<k>.md` in the job folder (`restart_intake`).
+3. Removes `factory:quick-fix` and adds `factory`.
 4. Ends the quick-fix workflow as `handed-off`. The queue drops the job, and its next poll starts `implement` (`factory-job-<key>`), which reuses the same job folder.
+
+**What it does mid-build** (`hand_off_build`): closes the PR, deletes the branch and worktree, moves the build's artifacts into `quick-fix-build/`, comments what happened, then does steps 2 and 3 above. The quick-fix workflow then **fails** (`QuickFixTooComplex`), so it shows as a quick fix that didn't work. See [[Quick-fix#Mid-build hand-off]].
 
 `implement`'s intake reads the archived quick-fix intake. If its `## Why` lists missing details, it asks the author for them (NEEDS-INFO). It can also reject the issue.
 
 **No way back.**
 - `implement`'s intake decides only ACCEPT, NEEDS-INFO or REJECT. It has no HANDOFF, and no `implement` step adds `factory:quick-fix`.
 - An issue that `implement` finds small still runs the full `implement` flow.
-- Relabeling a handed-off issue to `factory:quick-fix` by hand isn't supported. The queue starts nothing: `factory-quick-fix-<key>` already completed, and the queue never reuses the id of a completed run. While the `implement` job is open, the one-job-per-issue guard also blocks it.
+- Relabeling a handed-off issue to `factory:quick-fix` by hand isn't supported. While the `implement` job is open, the one-job-per-issue guard blocks it. After an intake hand-off the queue starts nothing even later: `factory-quick-fix-<key>` completed, and the queue never reuses the id of a completed run. After a mid-build hand-off that run failed, so once `implement` ends, relabeling would start a new quick fix.
 - To get the quick-fix path for an issue, label it `factory:quick-fix` before any flow runs it.
 
 ## Open questions
@@ -62,7 +64,7 @@ After intake accepts, trouble (builder BLOCKED, rounds exhausted, approver ESCAL
       - `max_rounds` is the global value, with no per-flow config.
       - Quick-fix intake only answers ACCEPT or HANDOFF.
       - Security impact (`SURFACES: security`) is never a quick fix (R6).
-      - Mid-build trouble goes to a human; no automatic mid-build handoff in v1.
+      - ~~Mid-build trouble goes to a human; no automatic mid-build handoff in v1.~~ Revised the same day: a blocked builder or exhausted rounds discard the build, hand off to `implement` and fail the quick-fix workflow. Approver ESCALATE stays with a human, who fixes and merges by hand or rejects; no hand-off signal.
       - Hand-offs go one way, `quick-fix` → `implement`; never back (R7).
       - See [[Quick-fix]] for the built flow.
 - Should the flow escalate to `implement` when the fix turns out not to be small, or just fail?

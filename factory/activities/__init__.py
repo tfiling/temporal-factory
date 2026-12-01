@@ -10,6 +10,6 @@ ALL_BY_QUEUE = {
     GIT_QUEUE: [issues.setup_job, github.setup_dry_run, issues.comment_issue, issues.edit_labels, github.ensure_pr,
                 issues.list_queue_issues, issues.restart_intake,
                 git.create_worktree, git.verify_build, gate.run_gate,
-                merge.sync_and_merge, merge.cleanup_worktree,
+                merge.sync_and_merge, merge.cleanup_worktree, merge.discard_build,
                 human.escalate_job, human.write_feedback, human.reject_job],
 }
