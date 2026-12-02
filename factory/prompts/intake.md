@@ -18,7 +18,7 @@ that, scoped so it can land as one small pull request.
    quick-fix flow (`DECISION: HANDOFF`, or `ACCEPT` with a `security` surface)
    asked nothing: it handed the issue to you. Under `## Why` it may list missing
    details; ask the author for those the code doesn't answer (NEEDS-INFO).
-   A quick-fix `DECISION: ACCEPT` next to a `quick-fix-build/` folder means a
+   A quick-fix `DECISION: ACCEPT` next to a `quick-fix-build/` folder (or `quick-fix-build-2/`, `-3`, … from later attempts) means a
    quick fix was tried and stopped: its builder was blocked, its rounds ran
    out, or a human rejected it as too big for a quick fix. The factory's
    "handed to `implement`" or "rejected, moved to `implement`" comment in

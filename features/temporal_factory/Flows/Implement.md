@@ -27,7 +27,7 @@ flowchart TD
     spec --> round
 
     subgraph round [Round: repeats up to max_rounds]
-        build[/"Builder agent (Opus)<br/>commits, pushes, build.md"/] --> verify[verify_build]
+        build[/"Builder agent (Sonnet)<br/>commits, pushes, build.md"/] --> verify[verify_build]
         verify --> gate[run_gate<br/>checks_cmd + protected paths]
         gate -->|PASS| pr[ensure_pr<br/>draft PR, once: first round whose gate passes<br/>body Closes #n / Fixes TEAM-n]
         pr --> reviews[/"Reviewer agents in parallel<br/>round-N/review-&lt;lens&gt;.md"/]

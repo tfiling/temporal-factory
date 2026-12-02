@@ -1,5 +1,5 @@
 """Usage:
-  python -m factory.cli queue                     start the queue: runs every issue labeled `factory`
+  python -m factory.cli queue                     start the queue: runs every issue labeled with a flow label (`factory`, `factory:quick-fix`)
   python -m factory.cli queue-status              jobs, stages and cost
   python -m factory.cli run <issue>               run one issue without the queue
   python -m factory.cli tracker-check             check the tracker: config, operator, labels

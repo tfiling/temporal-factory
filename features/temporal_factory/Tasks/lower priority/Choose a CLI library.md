@@ -9,7 +9,7 @@ related: "[[Multi-flow structure]]"
 # Choose a CLI library
 
 ## Problem
-`factory/cli.py` parses arguments by hand (splices `--flow` out of argv, checks positions). Gaps: `dry-run --flow implement` (and `queue --flow ...`) silently ignore the flag (unknown or non-issue-driven names are rejected), `status <dry-run-key>` crashes on `int()`, and there's no help per command. Quick-fix and PR follow-up flows will add more commands.
+`factory/cli.py` parses arguments by hand (splices `--flow` out of argv, checks positions). Gaps: `dry-run --flow implement` (and `queue --flow ...`) silently ignore the flag (unknown or non-issue-driven names are rejected), `status <dry-run-key>` crashes on `int()`, and there's no help per command. The PR follow-up flow may add more commands (quick-fix added none: it uses `--flow quick-fix`).
 
 ## Plan
 - Compare popular modern libraries (e.g. Typer, Click, cyclopts) with argparse: async commands, subcommands, typed and validated args, help output, dependency weight.

@@ -32,7 +32,7 @@ Happy path: **quick-fix intake** → **quick-fix builder** → gates and the `co
 - **Approver.** As in `implement`.
 
 ## Hand-off
-**Direction: `quick-fix` → `implement` only.** `implement` is the full flow: a spec, all reviewers and an intake that can ask the author or reject. Every issue the quick-fix flow can't finish safely ends up there. No path leads back.
+**Direction: `quick-fix` → `implement` only.** `implement` is the full flow: a spec, all reviewers and an intake that can ask the author or reject. Every issue the quick-fix flow decides it shouldn't build (a hand-off at intake or mid-build, or a human reject) ends up there; other trouble waits for a human (see below). No path leads back.
 
 | When | Trigger | Step | Quick-fix workflow ends |
 |---|---|---|---|

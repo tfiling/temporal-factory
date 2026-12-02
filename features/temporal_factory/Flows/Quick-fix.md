@@ -72,7 +72,7 @@ A fix that turns out not to be quick goes to `implement`: when the builder write
 
 If an activity fails before the label swap, the workflow fails with the issue still labeled `factory:quick-fix`. The queue may restart the quick fix, since it reuses failed workflow ids; `discard_build` and the label edit are idempotent.
 
-Other trouble still waits for a human: the build can't be gated (`verify_build`), the approver escalates, or the merge fails. The human fixes small issues by hand and merges (`cli merged`), sends feedback, or rejects a change that isn't a quick fix ([[#Rejection]]).
+Other trouble still waits for a human: the build can't be gated (`verify_build`), the approver escalates, or the merge fails. The human fixes small issues by hand and merges (`cli merged <issue> --flow quick-fix`), sends feedback, or rejects a change that isn't a quick fix ([[#Rejection]]).
 
 ## Rejection
 

@@ -13,7 +13,8 @@ from factory.core.shell import run
 
 @activity.defn
 def sync_and_merge(req: MergeRequest) -> MergeResult:
-    """Sync with base, re-run the gate, merge the PR. Failures are returned, not raised.
+    """Sync with base, re-run the gate, merge the PR. A conflict, gate failure or
+    push/merge error is returned, not raised; the PR lookup and fetch raise and are retried.
 
     Idempotent: an already merged PR returns merged, so a retry never merges twice.
     """

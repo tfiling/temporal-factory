@@ -6,7 +6,7 @@ A software factory built on [Temporal](https://temporal.io): durable workflows t
 
 ## Docs (Obsidian vault: `features/temporal_factory/`)
 - [Pipeline flow](features/temporal_factory/Pipeline%20flow.md) — flows, dispatch, shared steps, task queues; one note per flow in `Flows/`
-- [Temporal setup decisions](features/temporal_factory/Temporal%20setup%20decisions.md) — server stack, worker queues, workflow and retry design
+- [Temporal setup decisions](features/temporal_factory/Archive/Temporal%20setup%20decisions.md) (archived) — server stack, worker queues, workflow and retry design
 - [docker compose setup](features/temporal_factory/docker%20compose%20setup.md) — services, startup order, volumes
 - [First run](features/temporal_factory/Archive/First%20run.md) (archived) — first end-to-end run (`tfiling/barav_poc` #1 → PR #2), issues fixed, observed limits
 - [Known limitations](features/temporal_factory/Known%20limitations/README.md) — tech debt, gaps and limitations (e.g. PRs merged on GitHub need `factory.cli merged <issue>`)
@@ -25,7 +25,7 @@ Shortcuts in `scripts/` (any directory): `up.sh` (build/restart), `test.sh` (tes
 ```
 cp .env.example .env        # CLAUDE_CODE_OAUTH_TOKEN (or ANTHROPIC_API_KEY), GH_TOKEN, TARGET_REPO, LINEAR_API_KEY (Linear only)
 docker compose up -d --build
-docker compose run --rm worker python -m factory.cli queue          # run every issue labeled `factory`
+docker compose run --rm worker python -m factory.cli queue          # run every issue labeled `factory` or `factory:quick-fix`
 docker compose run --rm worker python -m factory.cli queue-status   # jobs, stages, cost
 docker compose run --rm worker python -m factory.cli run <issue>    # or run a single issue
 docker compose run --rm worker python -m factory.cli status <issue>  # issue commands take --flow <name> (default implement)
