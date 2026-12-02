@@ -66,7 +66,8 @@ async def build_round(wf, job, reviewers: dict, rnd: int, message: str,
 
 # This function never return None. Both wf.finish() and wait_for_human() return a non None value
 async def build_rounds(wf: FactoryWorkflow, job, reviewers: dict, message: str = "Build the spec.",
-                       builder: str = "builder", hand_off_to: FlowName | None = None) -> Stage:
+                       builder: str = "builder", hand_off_to: FlowName | None = None,
+                       reject_to: FlowName | None = None) -> Stage:
     """Build rounds until merged, handed off or a human ends the job. Returns the terminal stage."""
     rnd, limit = 0, job.max_rounds
     while True:
@@ -85,7 +86,7 @@ async def build_rounds(wf: FactoryWorkflow, job, reviewers: dict, message: str =
             if merged:
                 return await wf.finish(job, Stage.MERGED)
         # else: blocked or escalate now, or a retry with no rounds left
-        stage, message = await wait_for_human(wf, job, why, rnd, write_decision)
+        stage, message = await wait_for_human(wf, job, why, rnd, write_decision, reject_to)
         # wait_for_human returns Stage.BUILD (the job's real status again) to mean "feedback came in,
         # build again"; any other stage is terminal. This avoids a None sentinel in a -> Stage step.
         if stage is not Stage.BUILD:

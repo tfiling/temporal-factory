@@ -55,7 +55,7 @@ Parallelograms are Claude agents (Claude Agent SDK, prompts in `factory/prompts/
 
 - **Trigger:** `FactoryQueueWorkflow` (`factory/flows/queue.py`) starts a job per labeled issue while fewer than `concurrency` jobs are working (`config.json`, default 3; waiting jobs don't count), and never while it tracks an open job for the issue under any flow. It also signals `author_replied` to needs-info jobs whose author (or the operator) replied, while under the cap.
 - **Author reply:** once resumed, the job reports `intake` to the queue, so it holds a slot however it was resumed. `cli replied` is a manual override that skips the cap check: it can put the queue over `concurrency`, and the queue starts nothing new until it's back under. Only a reply received after the current question counts; earlier or duplicate `author_replied` signals are discarded.
-- **From quick-fix:** an issue handed off by [[Quick-fix]] reuses the job folder; intake finds the archived `intake-K.md` and asks the author for any missing details it lists (NEEDS-INFO). After a mid-build hand-off, the quick fix's build is in `quick-fix-build/` and its branch and PR are gone, so this flow starts from the base branch; intake reads that folder and the hand-off comment as context.
+- **From quick-fix:** an issue handed off by [[Quick-fix]] reuses the job folder; intake finds the archived `intake-K.md` and asks the author for any missing details it lists (NEEDS-INFO). After a mid-build hand-off or a human's quick-fix reject ([[Quick-fix#Rejection]]), the quick fix's build is in `quick-fix-build/` and its branch and PR are gone, so this flow starts from the base branch; intake reads that folder and the hand-off or rejection comment as context.
 - **Linear:** the issue leaves the queue when the Linear GitHub integration moves it to Done on merge; the factory never changes Linear states.
 - **Cleanup:** every terminal stage reached after the worktree exists (merged via `sync_and_merge` or `pr_merged`, rejected from needs-human) runs `cleanup_worktree` through `FactoryWorkflow.finish`. The intake REJECT path returns before the worktree exists and runs no cleanup; a needs-info reject also happens before the worktree exists (its `finish` cleanup is a no-op apart from `git branch -D`).
 - **Intake REJECT** comments and removes the flow's trigger label (`flows.implement.label`, resolved by `edit_labels` from `LabelChange.remove_flow_label`, a `FlowName`; nothing is removed if the flow has no entry or label), not `labels.queue`. The comment tells the author that a rejected issue isn't reopened: to have it reconsidered, they open a new issue with a justification that links to the rejected one. Relabeling the rejected issue starts nothing, because the queue never reuses the id of a completed run.
@@ -88,7 +88,7 @@ flowchart LR
 | `round-N/review-<lens>.md` | reviewers |
 | `decision.md` | approver; `escalate_job` on every other escalation (a failed merge overwrites the approver's `APPROVE`) |
 | `round-N/merge-checks.md`, `merge-checks.log` | `sync_and_merge` (re-runs the gate) |
-| `quick-fix-build[-K]/` | `discard_build`, after a [[Quick-fix]] mid-build hand-off: that flow's `build.md`, `decision.md`, `feedback-*.md` and `round-*/` |
+| `quick-fix-build[-K]/` | `discard_build`, after a [[Quick-fix]] mid-build hand-off or reject: that flow's `build.md`, `decision.md`, `feedback-*.md` and `round-*/` |
 | `feedback-K.md` | `write_feedback` |
 | `rejection.md` | `reject_job` |
-| `intake-K.md` | `restart_intake` (archives the previous `intake.md`; also run by a quick-fix hand-off) |
+| `intake-K.md` | `restart_intake` (archives the previous `intake.md`; also run by a quick-fix hand-off or reject) |

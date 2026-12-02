@@ -2,7 +2,7 @@
 
 intake → (hand off to implement | route → [build → gate → review]* → approve → merge). A blocked builder or
 exhausted rounds discard the build, hand the issue to implement and fail this workflow; other trouble escalates
-to a human, as in implement.
+to a human, as in implement. A human's reject there also discards the build and moves the issue to implement.
 Keep features/temporal_factory/Flows/Quick-fix.md in sync with any change here.
 """
 
@@ -46,8 +46,12 @@ class QuickFixWorkflow(FactoryWorkflow):
             return await hand_off(self, job, FlowName.IMPLEMENT, f"{SECURITY_NOTE}\n\n{result.body}")
         reviewers = await prepare(self, job, result, write_spec=False, lenses=REVIEWERS)
         stage = await build_rounds(self, job, reviewers, message="Fix the issue.", builder="quick-fix-builder",
-                                   hand_off_to=FlowName.IMPLEMENT)
-        if stage is Stage.HANDED_OFF:  # the fix wasn't quick after all: fail, so it shows as one
+                                   hand_off_to=FlowName.IMPLEMENT, reject_to=FlowName.IMPLEMENT)
+        # Both move the issue to implement; fail, so it shows as a failed quick fix and the job id can be reused.
+        if stage is Stage.HANDED_OFF:  # the fix wasn't quick after all
             raise ApplicationError(f"handed to implement in round {self.round}: the quick fix couldn't finish "
                                    f"(see the issue comment)", type="QuickFixTooComplex", non_retryable=True)
+        if stage is Stage.REJECTED:  # a human decided it isn't a quick fix
+            raise ApplicationError(f"rejected by a human in round {self.round} and moved to implement "
+                                   f"(see the issue comment)", type="QuickFixRejected", non_retryable=True)
         return stage

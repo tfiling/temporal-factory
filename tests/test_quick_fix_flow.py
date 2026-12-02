@@ -3,11 +3,12 @@
 import pytest
 from temporalio.client import WorkflowFailureError
 
-from factory.core.models import FlowName, LabelChange, SetupArgs, Stage
+from factory.core.models import FlowName, LabelChange, LabelKind, SetupArgs, Stage
 from factory.flows.quick_fix import REVIEWERS, QuickFixWorkflow
 from flow_fakes import CALLS, COMMENTS, DISCARDS, LABEL_CHANGES, REJECT, REQUESTS, SETUPS, run_job
 
-SWAP = [LabelChange(1, remove_flow_label=FlowName.QUICK_FIX, add_flow_label=FlowName.IMPLEMENT)]
+SWAP = [LabelChange(1, remove=[LabelKind.NEEDS_HUMAN, LabelKind.NEEDS_INFO], remove_flow_label=FlowName.QUICK_FIX,
+                    add_flow_label=FlowName.IMPLEMENT)]
 
 # what routing returns for a medium-risk change with a ui surface, plus security
 ROUTED = {"code": "sonnet", "ux": "sonnet", "ui": "haiku", "security": "opus"}
@@ -71,7 +72,13 @@ async def test_review_changes_every_round_hands_off_and_closes_the_pr():
     assert DISCARDS[0].pr == 7 and "PR #7 is closed" in COMMENTS[-1]
 
 
-async def test_approver_escalation_still_waits_for_a_human():
-    stage, status = await run_job(flow=QuickFixWorkflow, approvals=("ESCALATE",), signals=[REJECT])
-    assert stage == Stage.REJECTED and status["waits"] == 1
-    assert "escalate_job" in CALLS and "discard_build" not in CALLS and LABEL_CHANGES == []
+async def test_approver_escalation_waits_for_a_human_and_a_reject_moves_it_to_implement():
+    with pytest.raises(WorkflowFailureError) as err:
+        await run_job(flow=QuickFixWorkflow, approvals=("ESCALATE",), signals=[REJECT])
+    assert err.value.cause.type == "QuickFixRejected"
+    assert "escalate_job" in CALLS and "reject_job" not in CALLS and LABEL_CHANGES == SWAP
+    # clean up first, swap the labels last
+    assert CALLS[-4:] == ["discard_build", "comment_issue", "restart_intake", "edit_labels"]
+    assert DISCARDS[0].pr == 7
+    assert COMMENTS[-1].startswith("### Factory quick-fix: rejected, moved to `implement`")
+    assert "> no thanks" in COMMENTS[-1] and "PR #7 is closed" in COMMENTS[-1]

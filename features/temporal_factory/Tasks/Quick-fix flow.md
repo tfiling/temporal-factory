@@ -40,7 +40,7 @@ Not a quick fix, or the issue is incomplete: intake `HANDOFF` → comment, swap 
 - **No spec.** The quick-fix intake restates the issue's acceptance criteria in `intake.md` (`## Acceptance criteria`) and invents nothing.
   - The builder, reviewers and approver use `issue.md` + `intake.md` when `spec.md` is absent.
   - `ensure_pr` falls back to `build.md`'s `## Summary` and `job.title`.
-- **Mid-build trouble.** A blocked builder or exhausted rounds hand off to `implement` (`hand_off_build`: discard the build, comment, swap labels, fail the workflow). Approver ESCALATE, an ungateable build and a merge failure go to `wait_for_human`, as in implement (R4). The human fixes and merges by hand or rejects ([[Quick-fix escalation to implement]]).
+- **Mid-build trouble.** A blocked builder or exhausted rounds hand off to `implement` (`hand_off_build`: discard the build, comment, swap labels, fail the workflow). Approver ESCALATE, an ungateable build and a merge failure go to `wait_for_human`, as in implement (R4). The human fixes and merges by hand or rejects, which moves the issue to implement ([[Quick-fix escalation to implement]]).
 
 ### Steps
 1. **Core** (`core/models.py`)

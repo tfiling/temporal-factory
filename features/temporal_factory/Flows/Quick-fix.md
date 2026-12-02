@@ -44,11 +44,14 @@ flowchart TD
 
     human{{"needs-human<br/>escalate_job, wait for signal"}}
     human -->|feedback signal<br/>round budget resets| build
-    human -->|reject signal| rejected([rejected])
+    human -->|reject signal| qfreject
     human -->|pr_merged signal| merged
 
     midoff["hand_off_build<br/>discard_build: close PR, delete branch + worktree,<br/>move build artifacts to quick-fix-build/;<br/>comment, restart_intake, swap label to factory"]
     midoff --> failed([workflow fails: QuickFixTooComplex<br/>queue starts implement])
+
+    qfreject["reject_to_flow<br/>discard_build; comment the human's reason;<br/>restart_intake, labels: only factory"]
+    qfreject --> rejfail([workflow fails: QuickFixRejected<br/>queue starts implement])
 ```
 
 - **Not a quick fix:** any change with security impact (`SURFACES: security`), however small; the prompt makes intake answer HANDOFF for it. If intake still ACCEPTs one, the flow hands off anyway and the comment says why.
@@ -64,12 +67,22 @@ A fix that turns out not to be quick goes to `implement`: when the builder write
 1. `discard_build`: closes the PR with a comment, deletes the branch on origin and locally, removes the worktree, and moves `build.md`, `decision.md`, `feedback-*.md` and `round-*/` into `quick-fix-build/` in the job folder (`-2`, `-3` if it exists). `implement` then starts from the base branch with a clean folder.
 2. Comments on the issue: the round it stopped in, why (the builder's `## Blocked`, or the last gate or review failure), and that the issue moves to `implement` and the branch and PR are gone.
 3. `restart_intake` archives the quick-fix `intake.md` as `intake-K.md`.
-4. Swaps `factory:quick-fix` for `factory`, last, so the queue can't start `implement` on a half-cleaned job.
+4. Swaps `factory:quick-fix` for `factory` and removes `factory:needs-human` and `factory:needs-info`, last, so the queue can't start `implement` on a half-cleaned job.
 5. The workflow fails (`ApplicationError`, type `QuickFixTooComplex`, non-retryable). The queue drops the failed job and its next poll starts `implement`.
 
 If an activity fails before the label swap, the workflow fails with the issue still labeled `factory:quick-fix`. The queue may restart the quick fix, since it reuses failed workflow ids; `discard_build` and the label edit are idempotent.
 
-Other trouble still waits for a human: the build can't be gated (`verify_build`), the approver escalates, or the merge fails. The human fixes small issues by hand and merges (`cli merged`), sends feedback, or rejects a change that isn't a quick fix. Running `implement` after a reject currently starts from a dirty job folder: [[Quick-fix escalation to implement]].
+Other trouble still waits for a human: the build can't be gated (`verify_build`), the approver escalates, or the merge fails. The human fixes small issues by hand and merges (`cli merged`), sends feedback, or rejects a change that isn't a quick fix ([[#Rejection]]).
+
+## Rejection
+
+A quick-fix reject (`echo "why" | cli reject <issue> --flow quick-fix`) means "not a quick fix", not "don't build this". `build_rounds(..., reject_to=FlowName.IMPLEMENT)` makes `wait_for_human` run `reject_to_flow` (`steps/reject.py`) instead of `reject_job`:
+1. `discard`: `discard_build`, as in the mid-build hand-off (PR closed, branch and worktree gone, build artifacts in `quick-fix-build/`).
+2. Comments "### Factory quick-fix: rejected, moved to `implement`" with the human's reason quoted.
+3. `move_to_flow`: `restart_intake`, then labels: removes `factory:quick-fix`, `factory:needs-human` and `factory:needs-info`, adds `factory`.
+4. The workflow fails (`QuickFixRejected`), and the queue starts `implement` on a clean job folder. No `rejection.md` is written.
+
+`discard` and `move_to_flow` (`steps/hand_off.py`) are shared with the hand-off steps. Implement's reject still ends the job (`reject_job`).
 
 ## Job folder artifacts
 

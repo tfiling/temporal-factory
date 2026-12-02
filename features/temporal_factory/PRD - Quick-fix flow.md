@@ -30,7 +30,7 @@ A `quick-fix` flow, picked by its own label through the `flows` section of `conf
 - The intake answers `HANDOFF`: the issue isn't small, needs a design or product decision, touches a sensitive area, needs a review beyond code and UI, or lacks details the builder needs.
 - The intake answers `ACCEPT` with `SURFACES: security` (R6).
 
-And mid-build (decided 2026-12-01), when the builder is BLOCKED or the rounds run out. The build is discarded and `implement` starts over. Other trouble (the build can't be gated, approver ESCALATE, merge failure) goes to a human, as in `implement`. The human fixes and merges by hand, or rejects a change that isn't a quick fix; there is no hand-off from `needs-human` ([[Quick-fix escalation to implement]]).
+And mid-build (decided 2026-12-01), when the builder is BLOCKED or the rounds run out. The build is discarded and `implement` starts over. Other trouble (the build can't be gated, approver ESCALATE, merge failure) goes to a human, as in `implement`. The human fixes and merges by hand, or rejects a change that isn't a quick fix, which discards the build and moves the issue to `implement` ([[Quick-fix#Rejection]], [[Quick-fix escalation to implement]]).
 
 **What it does at intake** (`hand_off` in `factory/flows/steps/hand_off.py`):
 1. Comments the intake body on the issue, headed "handed to `implement`".
@@ -64,7 +64,7 @@ And mid-build (decided 2026-12-01), when the builder is BLOCKED or the rounds ru
       - `max_rounds` is the global value, with no per-flow config.
       - Quick-fix intake only answers ACCEPT or HANDOFF.
       - Security impact (`SURFACES: security`) is never a quick fix (R6).
-      - ~~Mid-build trouble goes to a human; no automatic mid-build handoff in v1.~~ Revised the same day: a blocked builder or exhausted rounds discard the build, hand off to `implement` and fail the quick-fix workflow. Approver ESCALATE stays with a human, who fixes and merges by hand or rejects; no hand-off signal.
+      - ~~Mid-build trouble goes to a human; no automatic mid-build handoff in v1.~~ Revised the same day: a blocked builder or exhausted rounds discard the build, hand off to `implement` and fail the quick-fix workflow. Approver ESCALATE stays with a human, who fixes and merges by hand or rejects; no hand-off signal. 2026-12-02: a quick-fix reject discards the build and moves the issue to `implement` (`QuickFixRejected`).
       - Hand-offs go one way, `quick-fix` → `implement`; never back (R7).
       - See [[Quick-fix]] for the built flow.
 - Should the flow escalate to `implement` when the fix turns out not to be small, or just fail?
