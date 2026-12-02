@@ -35,6 +35,19 @@ The factory runs several **flows** (Temporal workflows) built from shared **step
 - Linear labels (`labels` and flow labels) must exist as team or workspace labels outside label groups; `cli tracker-check` checks them, the key and the team ([[Single Linear team]], [[One tracker per deployment]], [[Linear uploads]]).
 - Linear's GitHub issue sync mirrors issues, labels and comments both ways; clear open mirrors before switching `tracker` ([[Linear issue sync]]).
 
+## Labels
+
+The factory runs on four tracker labels, named in `config.json` (`labels` and each flow's `label`):
+
+| Label | Config | Means | Added by | Removed by |
+|---|---|---|---|---|
+| `factory` | `labels.queue`, `flows.implement.label` | run the `implement` flow | a human; a quick-fix hand-off or reject (`move_to_flow`) | implement intake REJECT (`reject_at_intake`), `reject_job` |
+| `factory:quick-fix` | `flows.quick-fix.label` | run the `quick-fix` flow (wins over `factory`) | a human only | `move_to_flow` (hand-off, mid-build hand-off, reject), `reject_job` |
+| `factory:needs-info` | `labels.needs_info` | waiting for the author | implement intake NEEDS-INFO | `restart_intake`, `move_to_flow`, `reject_job` |
+| `factory:needs-human` | `labels.needs_human` | waiting for a human | `escalate_job` | human feedback (`write_feedback`), `move_to_flow`, `reject_job` |
+
+**Setup.** The factory never creates labels; create all four in the tracker before the first run. On GitHub: `gh label create <name> --repo <TARGET_REPO>`. On Linear: team or workspace labels, outside label groups. `cli tracker-check` lists each as `ok` or `MISSING` (either tracker), and `setup_job` fails every job (non-retryable, "labels missing … create them") until all of them exist (`configured_labels`: `labels` plus every flow label).
+
 ## Shared steps
 
 `factory/flows/base.py` `FactoryWorkflow` holds the state every flow shares (stage, round, waits, PR, cost, builder session), the `status` query, the signals (`author_replied`, `human_feedback`, `reject`, `pr_merged`), `notify` (report to the queue), `reporting` (report the terminal stage or FAILED) and `finish` (cleanup_worktree + terminal stage).
@@ -42,9 +55,9 @@ The factory runs several **flows** (Temporal workflows) built from shared **step
 | Step | Module | Does |
 |---|---|---|
 | `intake`, `wait_for_author`, `reject_at_intake` | `steps/intake.py` | intake agent (`role`, `message`); NEEDS-INFO: comment, label, wait for the author (then `restart_intake`) or a reject; REJECT: comment, remove the flow's label |
-| `discard`, `move_to_flow`, `hand_off`, `hand_off_build` | `steps/hand_off.py` | `discard`: `discard_build` (close the PR, delete the branch on origin and locally, remove the worktree, move `build.md`, `decision.md`, `feedback-*.md` and `round-*/` into `<flow>-build/`). `move_to_flow`: `restart_intake` (archives `intake.md`), then swap the flow labels and remove `needs-human`/`needs-info` (last, so the queue can't start the next flow early). `hand_off`: comment + `move_to_flow`, end as `handed-off`. `hand_off_build`: `discard` + `hand_off` with what stopped the build |
+| `discard`, `move_to_flow`, `hand_off`, `hand_off_build` | `steps/hand_off.py` | `discard`: `discard_build` (close the PR, delete the branch on origin and locally, remove the worktree, move `build.md`, `decision.md`, `feedback-*.md` and `round-*/` into `<flow>-build/`, or `<flow>-build-2/`, `-3`, … if it exists; the name isn't used in any comment). `move_to_flow`: `restart_intake` (archives `intake.md`), then swap the flow labels and remove `needs-human`/`needs-info` (last, so the queue can't start the next flow early). `hand_off`: comment + `move_to_flow`, end as `handed-off`. `hand_off_build`: `discard` + `hand_off` with what stopped the build |
 | `reject_to_flow` | `steps/reject.py` | a human rejected the job as this flow: `discard`, comment the reason, `move_to_flow`, end as `rejected` |
-| `prepare` | `steps/prepare.py` | route reviewers (limited to `lenses` if given), intake comment, worktree, spec writer (unless `write_spec=False`) |
+| `prepare` | `steps/prepare.py` | route reviewers (`route_job`: `routing[risk]` plus `surface_reviewers` per intake surface; `lenses` only filters that result, never adds), intake comment, worktree, spec writer (unless `write_spec=False`) |
 | `build_round`, `build_rounds` | `steps/build.py` | (`builder` role) build → verify → gate → PR → reviews; rounds until reviewed, then ship; escalates when the builder is blocked, the build can't be gated, rounds run out or the merge fails; with `hand_off_to`, a blocked builder or exhausted rounds run `hand_off_build` instead of escalating; passes `reject_to` to `wait_for_human` |
 | `approve_and_merge` | `steps/ship.py` | approver, then `sync_and_merge` |
 | `wait_for_human` | `steps/human.py` | escalate, wait for feedback / reject / merged; with `reject_to`, a reject runs `reject_to_flow` instead of `reject_job` |

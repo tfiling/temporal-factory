@@ -24,3 +24,10 @@
 The usual problems are guest kernel config (cgroups, overlayfs, netfilter) and networking inside the guest.
 
 **TL;DR:** Yes. Kata (on Cloud Hypervisor, Firecracker or QEMU) and firecracker-containerd run Docker/OCI containers natively. Firecracker and Fly.io can run a Docker daemon inside the guest if the kernel supports it. Managed services like Fargate and Lambda run images but won't let you run your own Docker.
+
+### Initial instructions prompt for planning the transition to MicroVM based workers:
+We have an issue where we would like to run the target repo dev env using docker but our temporal project also runs on docker and AFAIK it is problematic to run docker container indise a docker container.
+  We would like to consider changing our architecture to run temporal services or at least the temporal worker using MicroVMs so we could support target projects that use docker as part of their local dev env
+  See this research @"features/temporal_factory/Research/Can MicroVM run docker containers?.md" for additional context.
+  I want you to plan such a transition project in a very detailed way in docs under "features/temporal_factory/Tasks/Run temporal in MicroVM" in as many md files and you would like. I expect the end result to
+  include a full iplementation plan. I want you to make all of the decisions required for such project and only specify the tradeoffs and motiviations for these decisions

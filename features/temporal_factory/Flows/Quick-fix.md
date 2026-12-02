@@ -86,4 +86,4 @@ A quick-fix reject (`echo "why" | cli reject <issue> --flow quick-fix`) means "n
 
 ## Job folder artifacts
 
-As in [[Implement#Job folder artifacts]], without `spec.md`. `intake.md` is written by the quick-fix intake; after a hand-off it is `intake-K.md`, and implement uses the same job folder. After a mid-build hand-off, the build's artifacts are in `quick-fix-build/`.
+As in [[Implement#Job folder artifacts]], without `spec.md`. `intake.md` is written by the quick-fix intake; after a hand-off it is `intake-K.md`, and implement uses the same job folder. After a mid-build hand-off or a reject, the build's artifacts are in `quick-fix-build/` (`quick-fix-build-2/`, `-3`, … when it already exists; none when there was nothing to move). The issue and PR comments don't name this folder: `discard_build` returns its name, but `discard` drops it.
