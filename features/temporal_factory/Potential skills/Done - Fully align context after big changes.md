@@ -1,3 +1,11 @@
+Resulted skill: `align-docs-after-feature`
+```
+name: align-docs-after-feature  
+description: Align all docs and context files (Obsidian vault notes under features/temporal_factory/, nested CLAUDE.md files, nested README.md files) with the real code after a big feature landed in the last N commits. Use whenever the user says they finished/completed/delivered a feature, refactor or big change over the last N commits and wants docs, context, PRDs, tasks, flow notes or CLAUDE.md/README checked, synced, aligned or updated — even if they only say "make sure the docs are up to date after the last 5 commits".  
+argument-hint: <num-commits> [feature name or short description]  
+effort: high
+```
+
 We completed implementing a big change that generalizes our code so we could develop multiple factory pipelines and created a seconds pipeline for running the CI over main as a POC for that generalization.
 
 The development work was done directly on main branch in this commit:
