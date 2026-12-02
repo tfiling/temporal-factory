@@ -261,7 +261,7 @@ Run `scripts/test.sh` after each step, and don't start the next step while it fa
 
 ### Before you start, tell the user
 - Steps M5–M10 and M12 run Claude agents and cost money; BAR-5 is the expensive one.
-- When the approver approves BAR-5, the factory **merges the PR into the base branch of `TARGET_REPO` automatically**, as it does for GitHub issues. The only way to stop it before then is a `reject` while the job waits for a human (see [[Reject timing]]). If the user doesn't want BAR-5 merged unattended, agree on that before M5; skip M5–M8b and test the happy path on a small `Smoke:` issue instead.
+- When the approver approves BAR-5, the factory **merges the PR into the base branch of `TARGET_REPO` automatically**, as it does for GitHub issues. The only way to stop it before then is a `reject` while the job waits for a human. If the user doesn't want BAR-5 merged unattended, agree on that before M5; skip M5–M8b and test the happy path on a small `Smoke:` issue instead.
 
 ### Under test
 **Real issue: [BAR-5 "Implement initial poc spec"](https://linear.app/barav/issue/BAR-5/implement-initial-poc-spec)** in team **Barav (`BAR`)**.

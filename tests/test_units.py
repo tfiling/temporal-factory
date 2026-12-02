@@ -183,3 +183,12 @@ def test_quick_fix_intake_prompt_names_no_reviews():
     lenses = {lens for table in (cfg.routing, cfg.surface_reviewers) for models in table.values() for lens in models}
     prompt = (PROMPTS / "quick-fix-intake.md").read_text()
     assert [lens for lens in lenses if re.search(rf"\b{lens}`?\s+review", prompt, re.IGNORECASE)] == []
+
+
+@pytest.mark.parametrize("cmd,stage,ok", [
+    ("reject", "needs-info", True), ("reject", "needs-human", True), ("reject", "build", False),
+    ("feedback", "needs-human", True), ("feedback", "needs-info", False), ("feedback", "review", False),
+])
+def test_cli_refuses_feedback_and_reject_outside_their_wait(cmd, stage, ok):
+    from factory.cli import refusal
+    assert (refusal(cmd, stage) is None) == ok

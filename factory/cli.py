@@ -9,8 +9,9 @@
   python -m factory.cli status <issue>
   python -m factory.cli merged <issue>            PR was merged by hand
   python -m factory.cli replied <issue>           nudge a needs-info job (the queue does this itself)
-  echo "text" | python -m factory.cli feedback <issue>   send an escalated job back to the builder
-  echo "why"  | python -m factory.cli reject <issue>     reject a job waiting for a human
+  echo "text" | python -m factory.cli feedback <issue>   send a needs-human job back to the builder
+  echo "why"  | python -m factory.cli reject <issue>     reject a needs-info or needs-human job
+  (feedback and reject are refused while the job is in any other stage)
 <issue>: 12 or #12 (GitHub), 12 or BAR-12 (Linear, with the configured team key)
 (from Docker: docker compose run --rm -T worker python -m factory.cli ...)
 """
@@ -26,12 +27,22 @@ from temporalio.client import Client
 from factory.activities.trackers import get_tracker
 from factory.core.config import load_config
 from factory.core.issues import configured_labels, issue_key, parse_issue_arg
-from factory.core.models import ORCHESTRATION_QUEUE, DryRunInput, FlowName, QueueInput
+from factory.core.models import ORCHESTRATION_QUEUE, DryRunInput, FlowName, QueueInput, Stage
 from factory.flows.base import FactoryWorkflow
 from factory.flows.queue import QUEUE_ID, FactoryQueueWorkflow
 from factory.flows.registry import FLOWS, workflow_id
 
 COMMANDS = {"run", "status", "merged", "replied", "feedback", "reject"}
+# Stages whose wait acts on each command; sent at any other stage it would sit unread and fire later.
+WAITING_FOR = {"feedback": {Stage.NEEDS_HUMAN}, "reject": {Stage.NEEDS_INFO, Stage.NEEDS_HUMAN}}
+
+
+def refusal(cmd: str, stage: str) -> str | None:
+    """Why `cmd` can't be sent to a job in `stage`, or None if it can."""
+    allowed = WAITING_FOR[cmd]
+    if stage in allowed:
+        return None
+    return f"{cmd}: job is in {stage!r}; {cmd} is only accepted in {' or '.join(sorted(s.value for s in allowed))}"
 
 
 async def main(argv: list[str]) -> None:
@@ -87,6 +98,9 @@ async def main(argv: list[str]) -> None:
     elif cmd == "replied":
         await handle.signal(FactoryWorkflow.author_replied)
     else:
+        why = refusal(cmd, (await handle.query(FactoryWorkflow.status))["stage"])
+        if why:
+            sys.exit(why)
         text = sys.stdin.read().strip()
         if not text:
             sys.exit(f"{cmd}: no text on stdin")

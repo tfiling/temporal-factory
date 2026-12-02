@@ -36,6 +36,6 @@ echo "do X instead" | docker compose run --rm -T worker python -m factory.cli fe
 ```
 - The queue polls the tracker (`config.json` `tracker`) every 60s, caps working jobs at `concurrency`, and nudges a needs-info job when the author (or the operator) replies.
 - `<issue>` is `12`/`#12` on GitHub, `12`/`BAR-12` on Linear; Linear needs the factory labels and the Linear GitHub integration ([Pipeline flow](features/temporal_factory/Pipeline%20flow.md#Issue%20trackers)).
-- An escalated job (`needs-human`) waits for `feedback`, `reject`, or `merged`.
+- An escalated job (`needs-human`) waits for `feedback`, `reject`, or `merged`. The CLI refuses `feedback` outside `needs-human` and `reject` outside `needs-info`/`needs-human`.
 - Temporal UI: http://localhost:8080. Checks run `checks_cmd` (default `bash /app/checks.sh`: the target repo's pnpm `test:all`, npm or pytest tests, with Postgres from the `test-postgres` service as `TEST_DATABASE_URL` and no Docker); override with `FACTORY_CHECKS_CMD`.
 - Job state lives in the `factory-data` volume (`/data`, clone at `/data/repo`); `docker compose down -v` deletes it. Jobs fail while `/data/repo` is a clone of another repo, so move it aside after changing `TARGET_REPO`.
