@@ -19,7 +19,7 @@
     "intake": "opus",
     "quick-fix-intake": "opus",
     "spec-writer": "opus",
-    "builder": "opus",
+    "builder": "sonnet",
     "quick-fix-builder": "sonnet",
     "approver": "opus"
   },
