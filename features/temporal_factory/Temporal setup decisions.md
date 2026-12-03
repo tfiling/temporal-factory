@@ -2,7 +2,10 @@
 type: architecture
 status: current
 created: 2026-11-24
-tags: [architecture, temporal, decisions]
+tags:
+  - architecture
+  - temporal
+  - decisions
 ---
 
 # Temporal setup decisions
@@ -62,9 +65,9 @@ The Temporal-specific choices in the factory, with where each lives in the code.
 | Profile | Timeout | Max attempts | Used for |
 |---|---|---|---|
 | `GIT` | 5 min start-to-close | 5, backoff ×2 | clone, labels, comments, PR, worktree, escalation |
-| `GATE` | 30 min | 2 | `run_gate` (checks command) |
+| `GATE` | 30 min (`CHECKS_CAP`) | 2 | `run_gate` (checks command) |
 | `MERGE` | 45 min | 2 | `sync_and_merge`. Idempotent: checks whether the PR is already merged first. |
-| `agent_opts(n)` | n min (intake 15, spec/review/approve 30, builder 60), **heartbeat 3 min** | 2 | Claude agents. The activity heartbeats on every SDK message, so a hung agent is detected within 3 min. Caveat: heartbeats are sent per SDK message (`agents.py`), so a long silent tool call (e.g. the builder running checks for over 3 min) also trips the timeout. |
+| `agent_opts(n)` | n min (intake 15, spec/review/approve 30, builder 60), **heartbeat 3 min** | 2 | Claude agents. The activity heartbeats on every SDK message, so a hung agent is detected within 3 min. Caveat: heartbeats are sent per SDK message (`agents.py`), so a long silent tool call (e.g. the builder running checks for over 3 min) also trips the timeout. Builder checks runs are the exception: they heartbeat every 30 s up to `CHECKS_CAP` ([[Builder Stop hook]]). |
 | `route_job` (local) | 10 s start-to-close | default (no retry policy set) | `route_job` (`flows/steps/prepare.py`) |
 | `list_queue_issues` | 2 min | 5, backoff ×2 | queue polling (`queue.py`) |
 

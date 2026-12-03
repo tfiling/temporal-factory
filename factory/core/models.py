@@ -5,7 +5,7 @@ from enum import Enum
 ORCHESTRATION_QUEUE = "factory-orchestration"
 AGENTS_QUEUE = "factory-agents"
 GIT_QUEUE = "factory-git"
-CHECKS_CAP = timedelta(minutes=30)  # longest checks run: the gate timeout and the builder session's cap
+CHECKS_CAP = timedelta(minutes=30)  # longest checks run: the gate timeout and a builder checks run's cap
 
 
 class Stage(str, Enum):

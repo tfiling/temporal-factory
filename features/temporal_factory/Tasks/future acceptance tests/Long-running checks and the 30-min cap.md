@@ -80,12 +80,11 @@ Feature: [[Builder Stop hook]] (`factory/activities/checks_watch.py`, `_run_agen
 - The builder either fixes it or writes `STATUS: BLOCKED`.
 - The second stop goes through. There's no loop, and the gate decides.
 
-## Known gap to note (not a failure)
-On a TIMEOUT, `run_builder` returns an empty `AgentResult`, which leaves two holes:
-- **Cost:** the timed-out session's cost isn't added to the job.
-- **Session:** its id isn't kept, so a later round resumes the previous session.
+## Gaps that may need more work
+Found while aligning the docs after [[Builder Stop hook]] (`status: pending acceptance test`). They aren't failures of this test. Note what a run shows, and turn each one into a task or a `Known limitations/` note if it matters.
 
-If either matters, record it in `Known limitations/`.
+- **Gate over 30 min isn't escalated.** `run_gate` (`factory/activities/gate.py:41`) runs the checks with no watch. A gate run past `CHECKS_CAP` hits `GATE`'s timeout and is retried once, then the workflow **fails** instead of escalating, so the queue restarts the job. The checks process may also be left running. This existed before, but the 30-min cap makes it visible. To see it: a checks command that is fast in the builder but slow in the gate.
+- **A timed-out session is lost.** On `TIMEOUT`, `run_builder` (`factory/activities/agents.py:126`) returns an empty `AgentResult()`. The session's cost isn't added to the job (check the job cost after B), and its session id isn't kept, so a round after human feedback resumes the previous session.
 
 ## Cleanup
 Remove `FACTORY_CHECKS_CMD` from `.env`, restart the worker, and close or unlabel the test issues.

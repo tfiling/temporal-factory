@@ -1,8 +1,13 @@
 ---
 type: task
-status: done
+status: pending acceptance test
 created: 2026-12-02
-tags: [builder, gate, agents, activities, heartbeat]
+tags:
+  - builder
+  - gate
+  - agents
+  - activities
+  - heartbeat
 ---
 
 # Builder Stop hook and checks heartbeat
@@ -17,7 +22,7 @@ Two problems share one fix:
    - **Builder's Bash.** The builder runs the checks command through its Bash tool, as its prompt says. A `PreToolUse` callback on `Bash` sees the checks command in `tool_input.command`.
 2. Either way, the activity starts a **heartbeat job** for that run: an `asyncio` task on the activity's event loop. A thread or process isn't needed, because the activity is async and the hook callbacks run in it. A task created there keeps the activity context, so `activity.heartbeat()` works.
 3. Every 30 s the job checks that the test process is alive. If it is, the job calls `activity.heartbeat()` with a small detail (`"checks running 4m30s"`). Once the process exits, the job ends.
-4. If the run passes **30 min**, the job kills the test process group and **stops the builder with a non-retryable outcome**: it doesn't rerun and the job escalates (see "Cap" below).
+4. If the run passes **30 min**, the job kills the test process group and **stops the builder**: `run_builder` returns `TIMEOUT`, which escalates without a rerun (see "Cap" below).
 
 ## Finding the test process
 - **Stop hook run:** our callback starts it (`asyncio.create_subprocess_exec("bash", "-c", cfg.checks_cmd, cwd=job.worktree, start_new_session=True)`), so the job already holds the process.
@@ -41,7 +46,7 @@ Two problems share one fix:
 ## Cap: 30 min, then stop the builder without retry
 - `CHECKS_CAP = 30 min`, shared with the gate's `start_to_close_timeout` (`GATE` in `flows/options.py`) through one constant.
 - On the cap, `ChecksWatch` does three things:
-  - kills the process group,
+  - kills the process tree (its group, or its descendants when it shares the worker's group),
   - records why ("checks ran over 30 min in round N"),
   - cancels the task running the SDK `query` loop. `_run_agent` saves `asyncio.current_task()` for this, and cancelling it shuts down the CLI.
 - `_run_agent` catches that `CancelledError` only when the watch recorded an overrun; a Temporal cancellation still propagates. It raises a dedicated `ChecksTimeout`. `run_builder` turns that into `BuildResult(status="TIMEOUT", blocked=<why>)`.
@@ -68,7 +73,7 @@ Claude Code's Bash tool stops a command after 2 min by default and caps it at 10
 - `Pipeline flow.md`: the `build_round` row (new escalation cause).
 - `factory/activities/CLAUDE.md`, if it lists agent behaviours.
 - The builder prompts' "Test" sections: the hook is a backstop, and a checks run over 30 min stops the build.
-- Delete the `Known limitations/Builder Stop hook` note and its line in `Known limitations/README.md`.
+- ~~Delete the `Known limitations/Builder Stop hook` note and its line in `Known limitations/README.md`.~~ Done.
 
 ## Done (2026-12-02)
 - `factory/activities/checks_watch.py` (`ChecksWatch`, `builder_hooks`, `bash_env`); `CHECKS_CAP` lives in `core/models.py`.

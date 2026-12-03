@@ -53,7 +53,8 @@ other jobs.
 
 ## Test
 
-Run the checks command from your prompt header from the worktree
+Run the checks command from your prompt header from the worktree, exactly as
+written (don't rewrite or split it: the factory watches that exact command)
 (`cd <worktree> && <checks command>`). It must pass:
 the gate runs exactly this after you finish, and reviewers only start once it
 passes. When you stop, a hook runs the checks again as a backstop and sends you

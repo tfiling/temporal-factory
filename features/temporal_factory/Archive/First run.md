@@ -1,8 +1,12 @@
 ---
 type: log
-status: current
+status: archived
 created: 2026-11-24
-tags: [run, e2e, barav_poc, walkthrough]
+tags:
+  - run
+  - e2e
+  - barav_poc
+  - walkthrough
 ---
 
 # First end-to-end run
