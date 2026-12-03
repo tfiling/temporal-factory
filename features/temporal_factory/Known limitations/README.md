@@ -23,6 +23,3 @@ Tech debt, gaps and limitations, one note each. One line per note here; add a li
 - [[worktree paths on the mounted repo]] — once the target repo is bind-mounted, job worktrees are registered under container paths (`/data/repo/.worktrees/...`), so host-side `git worktree prune` can delete live ones, and `cleanup_worktree` deletes `factory/*` branches in the host checkout.
 - [[SSH git remotes]] — the worker has no `ssh` binary or keys, so an SSH `origin` (`git@github.com:...`) fails on fetch and push; HTTPS only until the mount feature lands.
 - [[Shared postgres volume name]] — a second Compose project mounts the same database and can corrupt it
-
-## Temporal server
-- [[Temporal healthcheck checks only the port]] — `nc -z` marks `temporal` healthy when the port opens, before the server is ready.

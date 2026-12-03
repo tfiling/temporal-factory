@@ -53,6 +53,8 @@ services:
     volumes:
       - ./temporal/dynamicconfig:/etc/temporal/config/dynamicconfig
     ports: ["7233:7233"]
+    # Port check only (the server image has no Temporal CLI); it gates just the UI.
+    # Real readiness is checked by temporal-namespace before the worker starts.
     healthcheck:
       test: ["CMD", "nc", "-z", "localhost", "7233"]
       interval: 5s
@@ -60,17 +62,25 @@ services:
       start_period: 30s
       retries: 60
 
-  # One-shot: register the `default` namespace.
+  # One-shot: wait until the server answers cluster health, then register the `default` namespace.
   temporal-namespace:
     image: temporalio/admin-tools:1.32.2
     restart: on-failure:5
     depends_on:
-      temporal: { condition: service_healthy }
+      temporal: { condition: service_started }
     environment:
       TEMPORAL_ADDRESS: temporal:7233
     entrypoint: ["/bin/sh", "-c"]
     command:
-      - temporal operator namespace describe -n default || temporal operator namespace create -n default
+      - |
+        set -e
+        i=0
+        until temporal operator cluster health; do
+          i=$$((i+1))
+          [ $$i -ge 60 ] && { echo "== temporal not healthy after 5 min"; exit 1; }
+          echo "== waiting for temporal ($$i)"; sleep 5
+        done
+        temporal operator namespace describe -n default || temporal operator namespace create -n default
 
   temporal-ui:
     image: temporalio/ui:2.58.1
