@@ -56,7 +56,8 @@ other jobs.
 Run the checks command from your prompt header from the worktree
 (`cd <worktree> && <checks command>`). It must pass:
 the gate runs exactly this after you finish, and reviewers only start once it
-passes.
+passes. When you stop, a hook runs the checks again as a backstop and sends you
+back if they fail. A checks run over 30 minutes stops the build.
 
 Then verify every acceptance criterion and record the evidence in build.md: the
 command you ran and its result, or what the page showed.

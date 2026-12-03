@@ -31,6 +31,7 @@ flowchart TD
     end
 
     build -->|BLOCKED| midoff
+    build -->|TIMEOUT| human
     verify -->|problem| human
     gate -->|FAIL, rounds left| build
     reviews -->|CHANGES, rounds left| build
@@ -59,6 +60,7 @@ flowchart TD
 - **Reviewers:** `REVIEWERS` (`quick_fix.py`) is the only list. It filters the routed set ([[Implement#Reviewer routing]]; models come from `routing` and `surface_reviewers`), and intake receives it in its task message, so its prompt names no reviewers. A unit test checks that each entry has a prompt and is selected by routing.
 - **No spec:** builder, reviewers and approver work from `issue.md` and `intake.md` (`## Acceptance criteria`).
 - **Rounds** use the global `max_rounds`.
+- **Builder checks:** as in [[Implement]] (Stop hook, checks heartbeat). A checks run over 30 min (`TIMEOUT`) escalates to needs-human instead of handing off, since `implement` would run the same slow checks.
 - Cleanup, escalation and merge behave as in [[Implement]]. An intake hand-off happens before the worktree exists and runs no cleanup.
 
 ## Mid-build hand-off

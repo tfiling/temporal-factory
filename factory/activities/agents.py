@@ -1,5 +1,6 @@
 """Agent activities: each v2 agent runs through the Claude Agent SDK with its v2 prompt."""
 
+import asyncio
 import re
 from pathlib import Path
 
@@ -7,6 +8,7 @@ from claude_agent_sdk import ClaudeAgentOptions, ResultMessage, query
 from temporalio import activity
 from temporalio.exceptions import ApplicationError
 
+from factory.activities.checks_watch import ChecksTimeout, ChecksWatch, bash_env, builder_hooks
 from factory.core.config import load_config
 from factory.core.models import (AgentRequest, AgentResult, BuildResult, DecisionResult, IntakeResult,
                             ReviewResult)
@@ -21,6 +23,7 @@ TOOLS = {
     "quick-fix-builder": ["Read", "Grep", "Glob", "Bash", "Edit", "Write"],
 }
 # The DECISION values of each intake role; these roles run in the main checkout (no worktree yet).
+BUILDERS = {"builder", "quick-fix-builder"}  # get the Stop hook, the checks heartbeat and the Bash env
 INTAKE_DECISIONS = {"intake": {"ACCEPT", "NEEDS-INFO", "REJECT"}, "quick-fix-intake": {"ACCEPT", "HANDOFF"}}
 REVIEWER_TOOLS = ["Read", "Grep", "Glob", "Bash", "Write"]  # also the approver's
 PORT_OFFSET = {"builder": 0, "quick-fix-builder": 0, "reviewer-ux": 1, "reviewer-ui": 2}  # dev-server port = base + step*issue + offset
@@ -37,6 +40,8 @@ def job_header(req: AgentRequest) -> str:
 
 async def _run_agent(req: AgentRequest) -> AgentResult:
     cfg = load_config()
+    watch = ChecksWatch(req.job.worktree, cfg.checks_cmd, req.round, asyncio.current_task()) \
+        if req.role in BUILDERS else None
     options = ClaudeAgentOptions(
         system_prompt=(PROMPTS / f"{req.role}.md").read_text(),
         allowed_tools=TOOLS.get(req.role, REVIEWER_TOOLS),
@@ -45,12 +50,23 @@ async def _run_agent(req: AgentRequest) -> AgentResult:
         add_dirs=[req.job.dir],
         permission_mode="bypassPermissions",
         resume=req.session_id,
+        hooks=builder_hooks(watch) if watch else None,
+        env=bash_env() if watch else {},
     )
     result = None
-    async for msg in query(prompt=f"{job_header(req)}\n\n{req.message}", options=options):
-        activity.heartbeat()
-        if isinstance(msg, ResultMessage):
-            result = msg
+    try:
+        async for msg in query(prompt=f"{job_header(req)}\n\n{req.message}", options=options):
+            activity.heartbeat()
+            if isinstance(msg, ResultMessage):
+                result = msg
+    except asyncio.CancelledError:
+        if not (watch and watch.overrun):
+            raise  # a Temporal cancellation
+        asyncio.current_task().uncancel()
+        raise ChecksTimeout(watch.overrun) from None
+    finally:
+        if watch:
+            watch.close()
     if result is None or result.is_error:
         raise RuntimeError(f"{req.role} agent failed: {getattr(result, 'result', 'no result')}")
     return AgentResult(session_id=result.session_id, cost_usd=result.total_cost_usd or 0.0,
@@ -104,7 +120,10 @@ async def run_approver(req: AgentRequest) -> DecisionResult:
 
 @activity.defn
 async def run_builder(req: AgentRequest) -> BuildResult:
-    agent = await _run_agent(req)
+    try:
+        agent = await _run_agent(req)
+    except ChecksTimeout as e:
+        return BuildResult(status="TIMEOUT", blocked=str(e), agent=AgentResult())
     path = Path(req.job.dir) / "build.md"
     status = (first_line(path) or "").removeprefix("STATUS:").strip()
     if status not in {"READY", "BLOCKED"}:

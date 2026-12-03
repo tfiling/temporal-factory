@@ -75,3 +75,8 @@ async def test_needs_info_resumes_intake_after_author_replies():
     stage, status = await run_job(decision=("NEEDS-INFO", "ACCEPT"), signals=[("author_replied",)])
     assert stage == Stage.MERGED and status["waits"] == 1
     assert CALLS.count("run_intake") == 2 and "restart_intake" in CALLS
+
+
+async def test_checks_timeout_escalates():
+    stage, _ = await run_job(build="TIMEOUT", signals=[REJECT])
+    assert stage == Stage.REJECTED and "run_gate" not in CALLS and CALLS.count("run_builder") == 1

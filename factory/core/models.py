@@ -1,9 +1,11 @@
 from dataclasses import dataclass, field
+from datetime import timedelta
 from enum import Enum
 
 ORCHESTRATION_QUEUE = "factory-orchestration"
 AGENTS_QUEUE = "factory-agents"
 GIT_QUEUE = "factory-git"
+CHECKS_CAP = timedelta(minutes=30)  # longest checks run: the gate timeout and the builder session's cap
 
 
 class Stage(str, Enum):
@@ -105,7 +107,7 @@ class IntakeResult:
 
 @dataclass
 class BuildResult:
-    status: str  # READY | BLOCKED
+    status: str  # READY | BLOCKED | TIMEOUT (a checks run passed CHECKS_CAP; blocked holds why)
     blocked: str
     agent: AgentResult
 

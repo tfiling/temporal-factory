@@ -32,6 +32,8 @@ async def build_round(wf, job, reviewers: dict, rnd: int, message: str,
         run_builder, AgentRequest(job, builder, message, round=rnd, session_id=wf.session), **agent_opts(60))
     wf.cost_usd += build.agent.cost_usd
     wf.session = build.agent.session_id or wf.session
+    if build.status == "TIMEOUT":  # no hand-off: the other flow would run the same slow checks
+        return "escalate", "", f"The build stopped: {build.blocked}"
     if build.status == "BLOCKED":
         return "blocked", "", f"The builder is blocked:\n\n{build.blocked}"
     if problem := await workflow.execute_activity(verify_build, job, **GIT):

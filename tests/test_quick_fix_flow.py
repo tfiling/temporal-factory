@@ -82,3 +82,11 @@ async def test_approver_escalation_waits_for_a_human_and_a_reject_moves_it_to_im
     assert DISCARDS[0].pr == 7
     assert COMMENTS[-1].startswith("### Factory quick-fix: rejected, moved to `implement`")
     assert "> no thanks" in COMMENTS[-1] and "PR #7 is closed" in COMMENTS[-1]
+
+
+async def test_checks_timeout_escalates_without_hand_off():
+    """A timeout waits for a human (escalate_job), unlike BLOCKED, which hands off at once."""
+    with pytest.raises(WorkflowFailureError) as err:
+        await run_job(flow=QuickFixWorkflow, build="TIMEOUT", signals=[REJECT])
+    assert err.value.cause.type == "QuickFixRejected"
+    assert "escalate_job" in CALLS and "run_gate" not in CALLS and CALLS.count("run_builder") == 1
