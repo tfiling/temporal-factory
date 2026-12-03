@@ -41,6 +41,7 @@ Present two lists — **new** notes and **updated** notes — each with path, st
 From the approved commits and notes, list:
 - **Code facts that changed**: new/renamed modules, functions, config keys, labels, flows, activities, queues, CLI commands, scripts, env vars, artifacts.
 - **Docs to check**: every nested `CLAUDE.md`, every nested `README.md`, `features/temporal_factory/Pipeline flow.md`, the `Flows/` notes, `Known limitations/` (and its README index), and the approved tasks/PRDs.
+- **Temporal setup decisions**: if `.claude/skills/align-temporal-setup-decisions/scripts/note_changes.sh files <first>^` lists any file, the note `Temporal setup decisions.md` is out of this skill's scope: run `/align-temporal-setup-decisions <first>^` after this skill finishes.
 
 ### 3b. Fan out Haiku 5.5 for simple questions (the bulk of the work)
 Fanning out Haiku 5.5 subagents efficiently is the core of this skill: they are cheap and fast, so use many of them in parallel, each with one narrow, factual question, rather than a few agents with broad ones. Launch them all in a single message (`Agent` with `model: "haiku"`, `subagent_type: "Explore"` or `general-purpose`).

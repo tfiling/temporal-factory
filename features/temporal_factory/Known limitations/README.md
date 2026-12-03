@@ -8,6 +8,7 @@ Tech debt, gaps and limitations, one note each. One line per note here; add a li
 - [[CLI reply bypasses the cap]] — `cli replied` can run one job over `concurrency`.
 - [[No browser in the container]] — UI/UX reviewers read the CSS and can't render pages.
 - [[Fixed model per role]] — no fallback model for each role.
+- [[Human waits have no timeout]] — `needs-info`/`needs-human` waits never expire; abandoned jobs stay open until rejected or terminated.
 - [[Config requires flows]] — a config without a `flows` section, or with an unknown flow name, doesn't load.
 
 ## Issue trackers
@@ -23,3 +24,7 @@ Tech debt, gaps and limitations, one note each. One line per note here; add a li
 - [[worktree paths on the mounted repo]] — once the target repo is bind-mounted, job worktrees are registered under container paths (`/data/repo/.worktrees/...`), so host-side `git worktree prune` can delete live ones, and `cleanup_worktree` deletes `factory/*` branches in the host checkout.
 - [[SSH git remotes]] — the worker has no `ssh` binary or keys, so an SSH `origin` (`git@github.com:...`) fails on fetch and push; HTTPS only until the mount feature lands.
 - [[Shared postgres volume name]] — a second Compose project mounts the same database and can corrupt it
+
+## Temporal server
+- [[Schema setup hides errors]] — `temporal-schema` swallows all `create-database`/`setup-schema` errors; failures surface later from `update-schema` without the cause.
+- [[Temporal healthcheck checks only the port]] — `nc -z` marks `temporal` healthy when the port opens, before the server is ready.
