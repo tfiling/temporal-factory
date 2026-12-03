@@ -8,7 +8,6 @@ Tech debt, gaps and limitations, one note each. One line per note here; add a li
 - [[CLI reply bypasses the cap]] — `cli replied` can run one job over `concurrency`.
 - [[No browser in the container]] — UI/UX reviewers read the CSS and can't render pages.
 - [[Fixed model per role]] — no fallback model for each role.
-- [[Human waits have no timeout]] — `needs-info`/`needs-human` waits never expire; abandoned jobs stay open until rejected or terminated.
 - [[Config requires flows]] — a config without a `flows` section, or with an unknown flow name, doesn't load.
 
 ## Issue trackers
