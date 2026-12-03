@@ -28,8 +28,11 @@ services:
         S=/etc/temporal/schema/postgresql/v12
         for db in temporal:temporal temporal_visibility:visibility; do
           name=$${db%%:*}; dir=$${db##*:}
-          $$T --db $$name create-database 2>/dev/null || true
-          $$T --db $$name setup-schema -v 0.0 2>/dev/null || true
+          echo "== $$name: create-database"
+          $$T --db $$name create-database || true
+          echo "== $$name: setup-schema"
+          $$T --db $$name setup-schema -v 0.0 || true
+          echo "== $$name: update-schema"
           $$T --db $$name update-schema -d $$S/$$dir/versioned
         done
 

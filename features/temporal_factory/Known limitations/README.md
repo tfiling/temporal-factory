@@ -25,5 +25,4 @@ Tech debt, gaps and limitations, one note each. One line per note here; add a li
 - [[Shared postgres volume name]] — a second Compose project mounts the same database and can corrupt it
 
 ## Temporal server
-- [[Schema setup hides errors]] — `temporal-schema` swallows all `create-database`/`setup-schema` errors; failures surface later from `update-schema` without the cause.
 - [[Temporal healthcheck checks only the port]] — `nc -z` marks `temporal` healthy when the port opens, before the server is ready.
