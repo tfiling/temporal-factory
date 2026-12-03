@@ -20,7 +20,7 @@ Work in three phases. Phases 1 and 2 end with a hard stop for the user's approva
 
 1. Run `git log --oneline -n <N>` (plus `git log -n <N> --stat --format='%h %s'` for the file list).
 2. Show the user a short table: short hash, subject, and number of files touched. Flag anything that looks unrelated to the feature (e.g. a doc-only or unrelated fix commit) and anything just outside the range that looks related.
-3. **Stop.** Ask the user to approve or correct the range. Do not continue until they answer.
+3. **Stop.** Ask the user to approve or correct the range. Do not continue until they answer. End the approval request with this line, verbatim, as a reminder to yourself for the next phase: *"Next, in Phase 3: fan out Haiku 5.5 subagents (`model: "haiku"`) by default; Sonnet 5.5 (`model: "sonnet"`) only where 3c/3d's tier rule says so; I do none of the survey or validation myself."*
 
 ## Phase 2 — Identify the feature's tasks and PRDs (stop and wait)
 
@@ -33,7 +33,7 @@ Find the planning notes for this feature in the vault (`features/temporal_factor
 
 Present two lists — **new** notes and **updated** notes — each with path, status (for tasks), and one line on why it belongs. Also note tasks that look done in code but aren't marked `status: done`, or vice versa.
 
-**Stop.** Ask the user to approve or correct the list. Do not continue until they answer.
+**Stop.** Ask the user to approve or correct the list. Do not continue until they answer. End the approval request with this line, verbatim, as a reminder to yourself for the next phase: *"Next, in Phase 3: fan out Haiku 5.5 subagents (`model: "haiku"`) by default; Sonnet 5.5 (`model: "sonnet"`) only where 3c/3d's tier rule says so; I do none of the survey or validation myself."*
 
 ## Phase 3 — Survey with efficient fan-out and align the docs
 
@@ -55,11 +55,15 @@ Require every answer to include **evidence**: file paths, line numbers and short
 
 Keep efficiency in mind when fanning out Haiku 5.5: one question per agent, give each the exact file paths to read so it doesn't search, and batch all independent questions into the same turn instead of waiting between waves.
 
-### 3c. Sonnet 5.5 for hard questions
-Use Sonnet 5.5 subagents (`model: "sonnet"`) only for questions needing reasoning across many files: end-to-end flow behaviour, routing/state transitions, whether a diagram matches the real control flow, whether a known limitation was resolved by the change. Same evidence requirement.
+### 3c. Sonnet 5.5 for hard questions only
+Use Sonnet 5.5 subagents (`model: "sonnet"`) only for questions needing reasoning across many files: end-to-end flow behaviour, routing/state transitions, whether a diagram matches the real control flow, whether a known limitation was resolved by the change. Before launching one, state in one line why Haiku can't answer it; if you can't, use Haiku. Same evidence requirement.
 
-### 3d. Sonnet 5.5 validates the Haiku answers
-For every Haiku answer that reports a mismatch (and a sample of the `aligned` ones), launch Sonnet 5.5 validators in parallel. Give each validator the original question and the Haiku answer with its evidence; ask it to re-check the cited lines and return `confirmed` / `rejected` with its own evidence. Drop rejected findings. This is what makes the cheap, efficient Haiku 5.5 fan-out trustworthy.
+### 3d. Validate the findings, tiered
+Validation re-checks every Haiku mismatch (and a sample of the `aligned` answers) in parallel. Give each validator the original question and the answer with its evidence; ask it to re-check the cited lines and return `confirmed` / `rejected` with its own evidence. Drop rejected findings. Pick the validator model per finding:
+- **Haiku 5.5** (a second, independent agent) for quote-level findings, where the doc line and the code line can be compared directly, and for the `aligned` sample.
+- **Sonnet 5.5** only for findings that rest on behaviour or reasoning across files, or whose fix changes a prompt or code.
+
+Don't re-check findings yourself instead: the session may run on a costly model (e.g. Opus), so all survey and validation work goes to subagents with an explicit `model`. Narrow questions matter more than a stronger model: Haiku's main risk is a missed mismatch reported as `aligned`, which validation of flagged findings can't catch.
 
 ### 3e. Report, then edit
 1. Show the user a table of confirmed findings: doc file, what's wrong, what the code says (file:line), proposed fix.
