@@ -78,6 +78,8 @@ Other trouble still waits for a human: the build can't be gated (`verify_build`)
 
 ## Rejection
 
+Where the issue goes, labels and status included: [[Issue lifecycle]].
+
 A quick-fix reject (`echo "why" | cli reject <issue> --flow quick-fix`) means "not a quick fix", not "don't build this". `build_rounds(..., reject_to=FlowName.IMPLEMENT)` makes `wait_for_human` run `reject_to_flow` (`steps/reject.py`) instead of `reject_job`:
 1. `discard`: `discard_build`, as in the mid-build hand-off (PR closed, branch and worktree gone, build artifacts in `quick-fix-build/`).
 2. Comments "### Factory quick-fix: rejected, moved to `implement`" with the human's reason quoted.

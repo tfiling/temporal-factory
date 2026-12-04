@@ -7,7 +7,7 @@ tags: [architecture, pipeline, diagram]
 
 # Pipeline flow
 
-The factory runs several **flows** (Temporal workflows) built from shared **steps**. One note per flow in `Flows/`:
+The factory runs several **flows** (Temporal workflows) built from shared **steps**. One note per flow in `Workflows/`; the issue as seen from the tracker (labels · status · PR): [[Issue lifecycle]].
 
 | Flow | Workflow (id) | Started by | Note |
 |---|---|---|---|
@@ -45,6 +45,8 @@ The factory runs on four tracker labels, named in `config.json` (`labels` and ea
 | `factory:quick-fix` | `flows.quick-fix.label` | run the `quick-fix` flow (wins over `factory`) | a human only | `move_to_flow` (hand-off, mid-build hand-off, reject) |
 | `factory:needs-info` | `labels.needs_info` | waiting for the author | implement intake NEEDS-INFO | `restart_intake`, `move_to_flow`, `reject_job` |
 | `factory:needs-human` | `labels.needs_human` | waiting for a human | `escalate_job` | human feedback (`write_feedback`), a merge (`merged` signal), `move_to_flow`, `reject_job` |
+
+How labels, Linear status and the PR change together: [[Issue lifecycle]].
 
 **Setup.** The factory never creates labels; create all four in the tracker before the first run. On GitHub: `gh label create <name> --repo <TARGET_REPO>`. On Linear: team or workspace labels, outside label groups. `cli tracker-check` lists each as `ok` or `MISSING` (either tracker), and `setup_job` fails every job (non-retryable, "labels missing … create them") until all of them exist (`configured_labels`: `labels` plus every flow label).
 

@@ -4,7 +4,7 @@ composed from `steps/` (a small flow like `ci_dry_run.py` may call activities di
 deterministic: no IO, no wall-clock time or random (use `workflow.now()`), only activities.
 
 ## Adding a flow
-1. Note with a diagram in `features/temporal_factory/Flows/<Flow>.md` first; add it to the table in `Pipeline flow.md`.
+1. Note with a diagram in `features/temporal_factory/Workflows/<Flow>.md` first; add it to the table in `Pipeline flow.md`.
 2. `flows/<name>.py`: set `flow = FlowName.<NAME>`; `run()` sets state (e.g. `self.issue`) and returns `await self.reporting(self._run(...))`; `_run` calls steps. Keep it short.
 3. Add a `FlowName` member (`core/models.py`), register it in `registry.py` (`FLOWS`: class, workflow id prefix, `issue_driven` = `run()` takes an `int` issue) and add `flows.<name>` to `config.json`
    (`label` makes the queue start it; first matching entry wins, so list specific flows before `implement`; only issue-driven flows may have a `label`).

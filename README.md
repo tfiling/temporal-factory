@@ -5,8 +5,9 @@ A software factory built on [Temporal](https://temporal.io): durable workflows t
 `issue` → intake → route → spec → [build → gate → review]* → approve → merge
 
 ## Docs (Obsidian vault: `features/temporal_factory/`)
-- [Pipeline flow](features/temporal_factory/Pipeline%20flow.md) — flows, dispatch, shared steps, task queues; one note per flow in `Flows/`
-- [Temporal setup decisions](features/temporal_factory/Archive/Temporal%20setup%20decisions.md) (archived) — server stack, worker queues, workflow and retry design
+- [Pipeline flow](features/temporal_factory/Pipeline%20flow.md) — flows, dispatch, shared steps, task queues; one note per flow in `Workflows/`
+- [Temporal setup decisions](features/temporal_factory/Temporal%20setup%20decisions.md) — server stack, worker queues, workflow and retry design
+- [Issue lifecycle](features/temporal_factory/Issue%20lifecycle.md) — state diagram of labels · Linear status · PR, and the human actions that move it
 - [docker compose setup](features/temporal_factory/docker%20compose%20setup.md) — services, startup order, volumes
 - [First run](features/temporal_factory/Archive/First%20run.md) (archived) — first end-to-end run (`tfiling/barav_poc` #1 → PR #2), issues fixed, observed limits
 - [Known limitations](features/temporal_factory/Known%20limitations/README.md) — tech debt, gaps and limitations (e.g. PRs merged on GitHub need `factory.cli merged <issue>`)
@@ -18,7 +19,7 @@ Create these in the tracker before the first run; the factory never creates labe
 - `factory:quick-fix`: run the `quick-fix` flow (wins over `factory`; a hand-off swaps it for `factory`).
 - `factory:needs-info`, `factory:needs-human`: set by the factory while a job waits for the author or a human.
 
-Names come from `config.json` (`labels`, `flows`); who adds and removes each: [Pipeline flow](features/temporal_factory/Pipeline%20flow.md#Labels).
+Names come from `config.json` (`labels`, `flows`); who adds and removes each: [Pipeline flow](features/temporal_factory/Pipeline%20flow.md#Labels); how they change together: [Issue lifecycle](features/temporal_factory/Issue%20lifecycle.md).
 
 ## Run (Docker only)
 Shortcuts in `scripts/` (any directory): `up.sh` (build/restart), `test.sh` (tests the working tree, no rebuild), `dry-run.sh [base]`, `cli.sh <command>`, `reset-temporal.sh [--inspect] [--yes]` (reports leftovers that may be factory bugs, then stops the stack and wipes Temporal's database; run it after workflows, before code changes). `dry-run.sh` and `cli.sh` start the worker if it's down and warn when it is behind the working tree (or the CLI image); only builds run from `scripts/` record the version. Before rebuilding with code changes, drain or terminate every workflow (queue included): the code has no replay safety. Underlying commands:

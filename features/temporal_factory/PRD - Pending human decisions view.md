@@ -28,7 +28,7 @@ The factory operator, who triages stuck jobs and drains the factory before a dep
 - **R2 Why:** each row shows what the job waits for: for `needs-info`, the questions posted to the author; for `needs-human`, the gate/review summary that escalated it.
 - **R3 Staleness:** rows waiting longer than a threshold (configurable in `factory/config.json`, in days) are marked stale. Sort by time waited, oldest first.
 - **R4 Merged-PR detection:** for a `needs-human` row with a PR, show the PR state (open, merged, closed), so jobs whose PR merged outside the factory stand out.
-- **R5 Actions:** the same signals the CLI sends today (`replied`, `feedback`, `reject`, `merged`), with a confirm step for `reject`. The UI reuses the CLI's signalling code, not a second implementation.
+- **R5 Actions:** the same signals the CLI sends today (`replied`, `feedback`, `reject`, `merged`), with a confirm step for `reject`. Which state each action applies in: [[Issue lifecycle#Actors]]. The UI reuses the CLI's signalling code, not a second implementation.
 - **R6 Drain view:** a count of open workflows by stage, so the operator can see what blocks a deploy.
 - **R7 Data source:** waiting state is read from the workflow (a query, or search attributes for stage and waiting-since), not from tracker labels. Tracker and PR lookups are IO, so they happen outside workflow code.
 
