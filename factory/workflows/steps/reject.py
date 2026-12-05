@@ -6,8 +6,8 @@ with workflow.unsafe.imports_passed_through():
     from factory.activities.issues import comment_issue
     from factory.core.models import Comment, FlowName, Stage
 
-from factory.flows.options import GIT
-from factory.flows.steps.hand_off import discard, move_to_flow
+from factory.workflows.options import GIT
+from factory.workflows.steps.hand_off import discard, move_to_flow
 
 
 async def reject_to_flow(wf, job, to: FlowName, reason: str) -> Stage:

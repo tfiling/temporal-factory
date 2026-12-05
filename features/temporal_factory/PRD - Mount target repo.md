@@ -50,7 +50,7 @@ Bind-mount the existing local checkout of the target repo at `/data/repo`. For e
 - **Auth:** if the host clone's `origin` is SSH (`git@github.com:…`), the container has no SSH key. `gh auth setup-git` only covers HTTPS. Options: require an HTTPS remote, or fetch and push through `https://github.com/$TARGET_REPO` explicitly.
 - **Intake's view of the repo:** should intake read the developer's working tree, or a clean `origin/main`? A clean read option is a read-only worktree, or `git show origin/main:<path>`.
 - **File ownership:** the container runs as uid 1000 (`Dockerfile`). On Linux hosts the mounted repo has to be writable by that uid. Docker Desktop on macOS handles this (observed on the first run; not verifiable from the repo).
-- **Concurrent fetches:** parallel jobs that fetch the same repo can contend for ref locks. The `GIT` retry policy (5 attempts, `factory/flows/options.py:11-12`) should absorb that, but this needs confirming.
+- **Concurrent fetches:** parallel jobs that fetch the same repo can contend for ref locks. The `GIT` retry policy (5 attempts, `factory/workflows/options.py:11-12`) should absorb that, but this needs confirming.
 - **Shared branches:** the local branch `factory/<id>` and its cleanup (`git branch -D` in `cleanup_worktree`, `merge.py:48`) now happen in the developer's repo.
 
 ## Acceptance criteria

@@ -15,11 +15,11 @@ Once the factory opens a PR, the job is finished. Review comments, requested cha
 A `pr-follow-up` flow that picks up an existing factory PR, applies the requested changes on its branch, runs the gate and pushes to the same PR.
 
 ## Requirements
-- **R1** New flow in `factory/flows/`, registered in `flows/registry.py` and `config.json`.
+- **R1** New flow in `factory/workflows/`, registered in `workflows/registry.py` and `config.json`.
 - **R2** Works on the existing PR branch (worktree from `origin/<branch>`), not a new branch from base.
 - **R3** Input is the PR's review comments and/or failing checks, read by activities (all IO in activities).
 - **R4** Reuses shared steps (build, gate, ship). Pushes to the existing PR and never opens a new one.
-- **R5** Diagram note `Flows/PR follow-up.md`, and `Pipeline flow.md` updated where shared parts change.
+- **R5** Diagram note `Workflows/PR follow-up.md`, and `Pipeline flow.md` updated where shared parts change.
 
 ## Open questions
 - Trigger: a label on the PR, a label on the issue, a review event, or `cli`? The queue is issue-based today.

@@ -4,7 +4,7 @@ import pytest
 from temporalio.client import WorkflowFailureError
 
 from factory.core.models import FlowName, LabelChange, LabelKind, SetupArgs, Stage
-from factory.flows.quick_fix import REVIEWERS, QuickFixWorkflow
+from factory.workflows.quick_fix import REVIEWERS, QuickFixWorkflow
 from flow_fakes import CALLS, COMMENTS, DISCARDS, LABEL_CHANGES, REJECT, REQUESTS, SETUPS, run_job
 
 SWAP = [LabelChange(1, remove=[LabelKind.NEEDS_HUMAN, LabelKind.NEEDS_INFO], remove_flow_label=FlowName.QUICK_FIX,

@@ -14,7 +14,7 @@ tags:
 
 Two problems share one fix:
 1. **No Stop hook.** v2's builder Stop hook (`gate --hook` in `examples/software-factory-claude-code-v2/factory/bin/gate`) was never ported. A builder that stops while the checks still fail costs a full round (gate FAIL, then a new build). (Was a known limitation, deleted when this was done.)
-2. **Long checks runs and the heartbeat.** Agent activities have `heartbeat_timeout=3min` (`flows/options.py`) and heartbeat only when the SDK yields a message. Nothing arrives while a checks run of, say, 10 min is in progress, whether the Stop hook or the builder's own Bash call runs it. Temporal then times the builder out and reruns it from scratch.
+2. **Long checks runs and the heartbeat.** Agent activities have `heartbeat_timeout=3min` (`workflows/options.py`) and heartbeat only when the SDK yields a message. Nothing arrives while a checks run of, say, 10 min is in progress, whether the Stop hook or the builder's own Bash call runs it. Temporal then times the builder out and reruns it from scratch.
 
 ## Flow
 1. A checks run starts in the builder's session, in either of two ways:
@@ -44,13 +44,13 @@ Two problems share one fix:
 - A callback that raises counts as no decision on Stop, so the stop goes through and the gate decides.
 
 ## Cap: 30 min, then stop the builder without retry
-- `CHECKS_CAP = 30 min`, shared with the gate's `start_to_close_timeout` (`GATE` in `flows/options.py`) through one constant.
+- `CHECKS_CAP = 30 min`, shared with the gate's `start_to_close_timeout` (`GATE` in `workflows/options.py`) through one constant.
 - On the cap, `ChecksWatch` does three things:
   - kills the process tree (its group, or its descendants when it shares the worker's group),
   - records why ("checks ran over 30 min in round N"),
   - cancels the task running the SDK `query` loop. `_run_agent` saves `asyncio.current_task()` for this, and cancelling it shuts down the CLI.
 - `_run_agent` catches that `CancelledError` only when the watch recorded an overrun; a Temporal cancellation still propagates. It raises a dedicated `ChecksTimeout`. `run_builder` turns that into `BuildResult(status="TIMEOUT", blocked=<why>)`.
-- `build_round` (`flows/steps/build.py`) maps `TIMEOUT` to `("escalate", "", why)`, giving `needs-human` with the reason posted. That's the existing escalate path, with no `hand_off_to` (implement would run the same slow checks).
+- `build_round` (`workflows/steps/build.py`) maps `TIMEOUT` to `("escalate", "", why)`, giving `needs-human` with the reason posted. That's the existing escalate path, with no `hand_off_to` (implement would run the same slow checks).
 - **Decided (2026-12-02):** escalate through `TIMEOUT`. **Why not a raw non-retryable `ApplicationError`:**
   - The workflow would end FAILED, not escalated.
   - The queue then starts the job again from scratch, because the id is reusable after a failure and the issue still has the label (seen in [[Missing agent output file fails the job]]).
@@ -69,7 +69,7 @@ Claude Code's Bash tool stops a command after 2 min by default and caps it at 10
 - One manual run with a `sleep 300` checks command, to confirm heartbeats keep the activity alive past 3 min.
 
 ## Docs (same change)
-- `Flows/Implement.md` and `Flows/Quick-fix.md`: the builder step (Stop hook, checks heartbeat, TIMEOUT → escalate).
+- `Workflows/Implement.md` and `Workflows/Quick-fix.md`: the builder step (Stop hook, checks heartbeat, TIMEOUT → escalate).
 - `Pipeline flow.md`: the `build_round` row (new escalation cause).
 - `factory/activities/CLAUDE.md`, if it lists agent behaviours.
 - The builder prompts' "Test" sections: the hook is a backstop, and a checks run over 30 min stops the build.

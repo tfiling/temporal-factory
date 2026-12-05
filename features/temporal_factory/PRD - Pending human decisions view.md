@@ -12,8 +12,8 @@ Part of the future factory web UI (high-level visibility). By design, human wait
 
 ## Problem
 Jobs wait for people with `workflow.wait_condition` and no timeout:
-- `needs-info` (`wait_for_author` in `factory/flows/steps/intake.py`): waits for `author_replied` or `reject`.
-- `needs-human` (`wait_for_human` in `factory/flows/steps/human.py`): waits for `human_feedback`, `reject` or `pr_merged`.
+- `needs-info` (`wait_for_author` in `factory/workflows/steps/intake.py`): waits for `author_replied` or `reject`.
+- `needs-human` (`wait_for_human` in `factory/workflows/steps/human.py`): waits for `human_feedback`, `reject` or `pr_merged`.
 
 Nothing shows these jobs in one place. They show up only in `queue-status`, the Temporal UI or the tracker labels. Abandoned jobs pile up as open workflows. They hold the issue's workflow ID, and they block deploys, which need every workflow drained first. A PR merged on GitHub without a `merged` signal is a common cause (see [[Merge by hand]]).
 
@@ -46,4 +46,4 @@ The factory operator, who triages stuck jobs and drains the factory before a dep
 ## Done when
 - The page lists all waiting jobs with R1–R4 fields and passes a test with fixture workflows in both stages.
 - Every action in R5 works from the UI and matches the CLI's result.
-- Flow notes in `Flows/` and [[Pipeline flow]] mention the page where they describe the human waits.
+- Flow notes in `Workflows/` and [[Pipeline flow]] mention the page where they describe the human waits.

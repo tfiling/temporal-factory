@@ -8,7 +8,7 @@ with workflow.unsafe.imports_passed_through():
     from factory.activities.human import reject_job
     from factory.core.models import AgentRequest, Comment, LabelChange, LabelKind, Stage, TextArgs
 
-from factory.flows.options import GIT, agent_opts
+from factory.workflows.options import GIT, agent_opts
 
 
 def intake_comment(intake_result) -> str:

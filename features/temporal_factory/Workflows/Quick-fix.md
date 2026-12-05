@@ -8,7 +8,7 @@ related: "[[Pipeline flow]]"
 
 # Quick-fix flow
 
-`QuickFixWorkflow` (`factory/flows/quick_fix.py`, id `factory-quick-fix-<issue key>`): a small, fully described issue becomes a merged PR without a spec. Issues labeled `factory:quick-fix` run it (config `flows.quick-fix.label`). It composes the shared steps (see [[Pipeline flow#Shared steps]]). Requirements: [[PRD - Quick-fix flow]].
+`QuickFixWorkflow` (`factory/workflows/quick_fix.py`, id `factory-quick-fix-<issue key>`): a small, fully described issue becomes a merged PR without a spec. Issues labeled `factory:quick-fix` run it (config `flows.quick-fix.label`). It composes the shared steps (see [[Pipeline flow#Shared steps]]). Requirements: [[PRD - Quick-fix flow]].
 
 ## Stages
 

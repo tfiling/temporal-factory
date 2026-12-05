@@ -12,9 +12,9 @@ from factory.core.models import (AGENTS_QUEUE, GIT_QUEUE, ORCHESTRATION_QUEUE, A
                             BuildResult, DecisionResult, GateResult, IntakeResult, Job, MergeResult,
                             FlowName, JobState, PrInfo, QueueInput, QueueIssue, QueueSnapshot, ReviewResult,
                             SetupArgs, Stage)
-from factory.flows.implement import ImplementWorkflow
-from factory.flows.queue import FactoryQueueWorkflow
-from factory.flows.quick_fix import QuickFixWorkflow
+from factory.workflows.implement import ImplementWorkflow
+from factory.workflows.queue import FactoryQueueWorkflow
+from factory.workflows.quick_fix import QuickFixWorkflow
 
 STATE = {"running": 0, "max": 0, "intakes": 0, "merged": 0, "polls": 0}
 

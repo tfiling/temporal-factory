@@ -13,7 +13,7 @@ Checks three things:
 - The gate passes that run.
 - A run over `CHECKS_CAP` (30 min) escalates the job instead of failing or retrying it.
 
-Feature: [[Builder Stop hook]] (`factory/activities/checks_watch.py`, `_run_agent` and `run_builder` in `factory/activities/agents.py`, and the `TIMEOUT` branch in `factory/flows/steps/build.py`).
+Feature: [[Builder Stop hook]] (`factory/activities/checks_watch.py`, `_run_agent` and `run_builder` in `factory/activities/agents.py`, and the `TIMEOUT` branch in `factory/workflows/steps/build.py`).
 
 ## How the feature works (what this test relies on)
 - **Two ways a checks run gets watched:**

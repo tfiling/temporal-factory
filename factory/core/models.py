@@ -38,7 +38,7 @@ class LabelKind(str, Enum):
 
 
 class FlowName(str, Enum):
-    """A key of config `flows` and of flows/registry.py `FLOWS`."""
+    """A key of config `flows` and of workflows/registry.py `FLOWS`."""
     IMPLEMENT = "implement"
     CI_DRY_RUN = "ci-dry-run"
     QUICK_FIX = "quick-fix"

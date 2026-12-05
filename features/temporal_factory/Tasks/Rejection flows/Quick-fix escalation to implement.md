@@ -19,7 +19,7 @@ What a human does with an escalated quick fix, and how a reject moves the issue 
 `feedback` (`echo "text" | cli feedback <issue> --flow quick-fix`) also still works: it gives the builder another round with a fresh budget. If those rounds run out or it blocks, the quick fix hands off to `implement` by itself ([[Quick-fix#Mid-build hand-off]]).
 
 ## When a quick fix escalates
-`wait_for_human` (`factory/flows/steps/human.py`) handles every quick-fix escalation except the two cases that hand off to `implement` (builder BLOCKED, rounds exhausted):
+`wait_for_human` (`factory/workflows/steps/human.py`) handles every quick-fix escalation except the two cases that hand off to `implement` (builder BLOCKED, rounds exhausted):
 - **The approver answers ESCALATE.** The approver runs only after a PR exists and the reviews pass.
 - **The build can't be gated.** `verify_build` finds a dirty tree, no commits or an unpushed branch.
 - **The merge fails.** This can be a conflict with base, a gate failure after the sync, or a push or merge error.
@@ -28,7 +28,7 @@ What a human does with an escalated quick fix, and how a reject moves the issue 
 The human merges on GitHub, then runs `cli merged`. The `pr_merged` signal removes `factory:needs-human`, `finish` removes the worktree and local branch, and the job ends `merged`. The factory doesn't re-run the gate on the human's commits.
 
 ## Reject: the rejection flow
-`QuickFixWorkflow` passes `reject_to=FlowName.IMPLEMENT` to `build_rounds`, which passes it to `wait_for_human`. On a reject, it runs `reject_to_flow` (`factory/flows/steps/reject.py`) instead of `reject_job`:
+`QuickFixWorkflow` passes `reject_to=FlowName.IMPLEMENT` to `build_rounds`, which passes it to `wait_for_human`. On a reject, it runs `reject_to_flow` (`factory/workflows/steps/reject.py`) instead of `reject_job`:
 1. **Git cleanup** (`discard`, which runs `discard_build`):
    - closes the PR;
    - deletes the branch on origin and locally, which covers the no-PR case too;
@@ -43,7 +43,7 @@ The human merges on GitHub, then runs `cli merged`. The `pr_merged` signal remov
 
 `implement`'s intake reads `quick-fix-build/`, the archived intake and the rejection comment as context (`factory/prompts/intake.md`).
 
-`discard` and `move_to_flow` are shared with `hand_off` and `hand_off_build` (`factory/flows/steps/hand_off.py`). An implement reject still ends the job (`reject_job`).
+`discard` and `move_to_flow` are shared with `hand_off` and `hand_off_build` (`factory/workflows/steps/hand_off.py`). An implement reject still ends the job (`reject_job`).
 
 ## Open questions
 1. **Merge by hand.** Should the factory run the gate on the human's commits before `cli merged` is accepted, or detect the merge itself ([[Merge by hand]])?

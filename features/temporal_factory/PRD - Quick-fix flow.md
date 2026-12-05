@@ -12,16 +12,16 @@ related: "[[Multi-flow structure]]"
 Every queued issue runs the full `implement` flow (`ImplementWorkflow`), with all roles and the global `max_rounds`. Small, well-scoped fixes (typos, one-line bugs, config tweaks) pay the full cost in time and tokens.
 
 ## Goal
-A `quick-fix` flow, picked by its own label through the `flows` section of `config.json`, that reuses the shared steps in `factory/flows/steps/` with a lighter setup.
+A `quick-fix` flow, picked by its own label through the `flows` section of `config.json`, that reuses the shared steps in `factory/workflows/steps/` with a lighter setup.
 
 Happy path: **quick-fix intake** → **quick-fix builder** → gates and the `code`/`ui` reviewers → approver → merge. No spec is written.
 
 ## Requirements
-- **R1** New flow in `factory/flows/`, registered in `flows/registry.py` and `config.json` with its own label, `factory:quick-fix`. The `implement` flow uses `factory`.
+- **R1** New flow in `factory/workflows/`, registered in `workflows/registry.py` and `config.json` with its own label, `factory:quick-fix`. The `implement` flow uses `factory`.
 - **R2** No per-flow config. Quick-fix uses the global `max_rounds`, and its two agents (`quick-fix-intake`, `quick-fix-builder`) have plain entries in the global `roles` map. Per-flow `max_rounds`/`roles` overrides are out of scope.
-- **R3** Composes existing steps only. Any new step follows `factory/flows/steps/CLAUDE.md`.
+- **R3** Composes existing steps only. Any new step follows `factory/workflows/steps/CLAUDE.md`.
 - **R4** Same outcomes as `implement`: a PR on success, a human question or failure otherwise. A gate FAIL is a return value.
-- **R5** Diagram note `Flows/Quick-fix.md`, and `Pipeline flow.md` updated where shared parts change.
+- **R5** Diagram note `Workflows/Quick-fix.md`, and `Pipeline flow.md` updated where shared parts change.
 - **R6** A change with security impact (intake rates `SURFACES: security`) is never a quick fix, however small: it is handed off to `implement`, which runs the security reviewer. The quick-fix intake answers HANDOFF for it, and the flow hands off an ACCEPT with a security surface anyway.
 - **R7** Hand-offs go one way only, from `quick-fix` to `implement`. Nothing ever hands an issue from `implement` to `quick-fix` (see [[#Hand-off]]).
 
@@ -43,7 +43,7 @@ Happy path: **quick-fix intake** → **quick-fix builder** → gates and the `co
 
 Other trouble (the build can't be gated, approver ESCALATE, merge failure) goes to a human, as in `implement`. The human fixes and merges by hand, or rejects ([[Quick-fix#Rejection]], [[Quick-fix escalation to implement]]).
 
-**Moving the issue** (`move_to_flow`, `factory/flows/steps/hand_off.py`), shared by all three steps:
+**Moving the issue** (`move_to_flow`, `factory/workflows/steps/hand_off.py`), shared by all three steps:
 1. Archives `intake.md` as `intake-<k>.md` in the job folder (`restart_intake`).
 2. Removes `factory:quick-fix`, `factory:needs-human` and `factory:needs-info`, and adds `factory`. Labels change last, so the queue can't start `implement` early.
 

@@ -15,11 +15,11 @@ with workflow.unsafe.imports_passed_through():
     from factory.activities.github import ensure_pr
     from factory.core.models import AgentRequest, FlowName, GateRequest, Stage
 
-from factory.flows.base import FactoryWorkflow
-from factory.flows.options import GATE, GIT, agent_opts
-from factory.flows.steps.hand_off import hand_off_build
-from factory.flows.steps.human import wait_for_human
-from factory.flows.steps.ship import approve_and_merge
+from factory.workflows.base import FactoryWorkflow
+from factory.workflows.options import GATE, GIT, agent_opts
+from factory.workflows.steps.hand_off import hand_off_build
+from factory.workflows.steps.human import wait_for_human
+from factory.workflows.steps.ship import approve_and_merge
 
 
 async def build_round(wf, job, reviewers: dict, rnd: int, message: str,

@@ -50,4 +50,4 @@ Unit tests with mocked activities, each expected to fail today:
 - `intake.md` with `SURFACES: UI`
 - `review-code.md` starting with ```` ```markdown ````
 
-Per CLAUDE.md, update `Flows/` notes and `Pipeline flow.md` for any change to job artifacts or shared steps.
+Per CLAUDE.md, update `Workflows/` notes and `Pipeline flow.md` for any change to job artifacts or shared steps.

@@ -11,8 +11,8 @@ from temporalio.worker import Worker
 
 from factory.core.models import (GIT_QUEUE, ORCHESTRATION_QUEUE, DryRunInput, FlowName, GateRequest, GateResult, Job,
                                  Stage)
-from factory.flows.base import FactoryWorkflow
-from factory.flows.ci_dry_run import CiDryRunWorkflow
+from factory.workflows.base import FactoryWorkflow
+from factory.workflows.ci_dry_run import CiDryRunWorkflow
 
 CALLS: list[str] = []
 

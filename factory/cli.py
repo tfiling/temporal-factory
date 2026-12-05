@@ -28,9 +28,9 @@ from factory.activities.trackers import get_tracker
 from factory.core.config import load_config
 from factory.core.issues import configured_labels, issue_key, parse_issue_arg
 from factory.core.models import ORCHESTRATION_QUEUE, DryRunInput, FlowName, QueueInput, Stage
-from factory.flows.base import FactoryWorkflow
-from factory.flows.queue import QUEUE_ID, FactoryQueueWorkflow
-from factory.flows.registry import FLOWS, workflow_id
+from factory.workflows.base import FactoryWorkflow
+from factory.workflows.queue import QUEUE_ID, FactoryQueueWorkflow
+from factory.workflows.registry import FLOWS, workflow_id
 
 COMMANDS = {"run", "status", "merged", "replied", "feedback", "reject"}
 # Stages whose wait acts on each command; sent at any other stage it would sit unread and fire later.

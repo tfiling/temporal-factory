@@ -1,7 +1,7 @@
 """CiDryRunWorkflow: run the checks on an up-to-date base branch in a throwaway worktree.
 
 setup → worktree off origin/<base> → gate → cleanup (always). No issue, agents or PR.
-Keep features/temporal_factory/Flows/CI dry run.md in sync with any change here.
+Keep features/temporal_factory/Workflows/CI dry run.md in sync with any change here.
 """
 
 from dataclasses import replace
@@ -15,8 +15,8 @@ with workflow.unsafe.imports_passed_through():
     from factory.activities.merge import cleanup_worktree
     from factory.core.models import DryRunInput, FlowName, GateRequest, Stage
 
-from factory.flows.base import FactoryWorkflow
-from factory.flows.options import GATE, GIT
+from factory.workflows.base import FactoryWorkflow
+from factory.workflows.options import GATE, GIT
 
 
 @workflow.defn(name="CiDryRunWorkflow")

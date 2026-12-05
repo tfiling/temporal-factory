@@ -29,7 +29,7 @@ Find the planning notes for this feature in the vault (`features/temporal_factor
 - Notes touched by the approved commits (`git diff --name-only <first>^..<last> -- features/`).
 - Untracked or modified notes in `git status` that relate to the feature (often new PRDs/tasks not yet committed).
 - `Tasks/*.md` whose name or content matches the feature's terms, and their `status:` frontmatter.
-- `PRD - *.md` notes and `Flows/` notes matching the feature.
+- `PRD - *.md` notes and `Workflows/` notes matching the feature.
 
 Present two lists — **new** notes and **updated** notes — each with path, status (for tasks), and one line on why it belongs. Also note tasks that look done in code but aren't marked `status: done`, or vice versa.
 
@@ -40,7 +40,7 @@ Present two lists — **new** notes and **updated** notes — each with path, st
 ### 3a. Build the inventory
 From the approved commits and notes, list:
 - **Code facts that changed**: new/renamed modules, functions, config keys, labels, flows, activities, queues, CLI commands, scripts, env vars, artifacts.
-- **Docs to check**: every nested `CLAUDE.md`, every nested `README.md`, `features/temporal_factory/Pipeline flow.md`, the `Flows/` notes, `Known limitations/` (and its README index), and the approved tasks/PRDs.
+- **Docs to check**: every nested `CLAUDE.md`, every nested `README.md`, `features/temporal_factory/Pipeline flow.md`, the `Workflows/` notes, `Known limitations/` (and its README index), and the approved tasks/PRDs.
 - **Temporal setup decisions**: if `.claude/skills/align-temporal-setup-decisions/scripts/note_changes.sh files <first>^` lists any file, the note `Temporal setup decisions.md` is out of this skill's scope: run `/align-temporal-setup-decisions <first>^` after this skill finishes.
 
 ### 3b. Fan out Haiku 5.5 for simple questions (the bulk of the work)
@@ -49,7 +49,7 @@ Fanning out Haiku 5.5 subagents efficiently is the core of this skill: they are 
 Good Haiku questions are checkable by reading a few files:
 - "Does `factory/activities/CLAUDE.md` mention activity X? Does activity X exist in `factory/activities/`? Quote both."
 - "List every label in `factory/config.json` and every label in README `## Labels`. Report differences."
-- "Does `Flows/<flow>.md` list the same stages, in order, as `factory/flows/<flow>.py`? Quote the lines."
+- "Does `Workflows/<flow>.md` list the same stages, in order, as `factory/workflows/<flow>.py`? Quote the lines."
 - "Is task `<note>` marked done? Is the behaviour it describes present in the code? Cite file:line."
 
 Require every answer to include **evidence**: file paths, line numbers and short quotes for both the doc side and the code side, plus a verdict: `aligned` / `doc outdated` / `doc missing` / `doc wrong`. Answers without evidence are not usable.
@@ -68,6 +68,6 @@ Don't re-check findings yourself instead: the session may run on a costly model 
 
 ### 3e. Report, then edit
 1. Show the user a table of confirmed findings: doc file, what's wrong, what the code says (file:line), proposed fix.
-2. After the user agrees (or if they already said to just fix), apply the edits. Follow the repo's rules: keep CLAUDE.md/README minimal, record gaps in `Known limitations/` (not in context files), update `Flows/` notes and `Pipeline flow.md` for flow changes, and set task `status:` correctly.
+2. After the user agrees (or if they already said to just fix), apply the edits. Follow the repo's rules: keep CLAUDE.md/README minimal, record gaps in `Known limitations/` (not in context files), update `Workflows/` notes and `Pipeline flow.md` for flow changes, and set task `status:` correctly.
 3. Re-run a small Haiku fan-out over just the edited files to confirm each fix now matches the code.
 4. Summarise: files changed, findings left open, and anything needing the user's decision. Don't commit unless asked.

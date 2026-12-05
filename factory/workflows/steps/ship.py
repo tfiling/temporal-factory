@@ -7,7 +7,7 @@ with workflow.unsafe.imports_passed_through():
     from factory.activities.merge import sync_and_merge
     from factory.core.models import AgentRequest, MergeRequest, Stage
 
-from factory.flows.options import MERGE, agent_opts
+from factory.workflows.options import MERGE, agent_opts
 
 
 async def approve_and_merge(wf, job, rnd: int) -> tuple[bool, str, bool]:

@@ -55,7 +55,7 @@ def test_flow_for_labels_first_configured_match_wins():
 
 def test_configured_flows_are_registered():
     from factory.core.models import FlowName
-    from factory.flows.registry import FLOWS, workflow_id
+    from factory.workflows.registry import FLOWS, workflow_id
     assert set(load_config().flows) <= set(FLOWS) == set(FlowName)
     assert workflow_id(FlowName.IMPLEMENT, 7) == "factory-job-7"  # the CLI relies on it
 
@@ -63,7 +63,7 @@ def test_configured_flows_are_registered():
 def test_config_rejects_label_on_non_issue_driven_flow():
     from factory.core.config import Flow
     from factory.core.models import FlowName
-    from factory.flows.registry import config_errors
+    from factory.workflows.registry import config_errors
     assert config_errors({FlowName.IMPLEMENT: Flow(label="factory"), FlowName.CI_DRY_RUN: Flow()}) == []
     assert config_errors({FlowName.CI_DRY_RUN: Flow(label="x")}) == [
         "config.json flow 'ci-dry-run' has a label but is not issue-driven"]
@@ -153,7 +153,7 @@ def test_label_payloads_round_trip():
 def test_quick_fix_wins_over_implement_and_is_registered():
     from factory.core.config import flow_for_labels
     from factory.core.models import FlowName
-    from factory.flows.registry import FLOWS, workflow_id
+    from factory.workflows.registry import FLOWS, workflow_id
     assert flow_for_labels(load_config(), ["factory", "factory:quick-fix"]) is FlowName.QUICK_FIX
     assert FLOWS[FlowName.QUICK_FIX].issue_driven
     assert workflow_id(FlowName.QUICK_FIX, 7) == "factory-quick-fix-7"
@@ -167,7 +167,7 @@ def test_agent_roles_have_a_model_and_a_prompt():
 def test_every_quick_fix_reviewer_can_run():
     """Intake is told these reviews are available: each needs a prompt and a routing entry that selects it."""
     from factory.activities.agents import PROMPTS
-    from factory.flows.quick_fix import REVIEWERS
+    from factory.workflows.quick_fix import REVIEWERS
     cfg = load_config()
     surfaces = [s for s in cfg.surface_reviewers if s != "security"]  # security is always handed off
     routed = {lens for risk in cfg.routing for lens in route(cfg, risk, surfaces)}

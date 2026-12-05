@@ -2,7 +2,7 @@
 
 intake → route → spec → [build → gate → review]* → approve → merge, with escalation to a human
 (signals: human_feedback, reject, pr_merged). Ported from the v2 state machine in factory/bin/job.
-Keep features/temporal_factory/Flows/Implement.md in sync with any change here.
+Keep features/temporal_factory/Workflows/Implement.md in sync with any change here.
 """
 
 from temporalio import workflow
@@ -11,11 +11,11 @@ with workflow.unsafe.imports_passed_through():
     from factory.activities.issues import setup_job
     from factory.core.models import FlowName, SetupArgs, Stage
 
-from factory.flows.base import FactoryWorkflow
-from factory.flows.options import GIT
-from factory.flows.steps.build import build_rounds
-from factory.flows.steps.intake import intake, reject_at_intake
-from factory.flows.steps.prepare import prepare
+from factory.workflows.base import FactoryWorkflow
+from factory.workflows.options import GIT
+from factory.workflows.steps.build import build_rounds
+from factory.workflows.steps.intake import intake, reject_at_intake
+from factory.workflows.steps.prepare import prepare
 
 
 @workflow.defn

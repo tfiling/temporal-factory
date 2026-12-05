@@ -15,7 +15,7 @@ Temporal port of the v2 software factory in `examples/software-factory-claude-co
 ## Layout
 - `factory/core/` — models, config, parsing, routing (no Temporal workflow code)
 - `factory/activities/` — all IO, grouped by domain; see its CLAUDE.md
-- `factory/flows/` — workflows composed from shared steps; see its CLAUDE.md. Diagrams: `features/temporal_factory/Pipeline flow.md` (index) and `Workflows/`
+- `factory/workflows/` — workflows composed from shared steps; see its CLAUDE.md. Diagrams: `features/temporal_factory/Pipeline flow.md` (index) and `Workflows/`
 - `factory/prompts/` — agent prompts copied from the example; keep in sync with intent, not text
 - `scripts/` — host shortcuts for common Docker commands; shared helpers in `lib.sh`
 - `factory/config.json` — tracker, routing, models, labels, checks command, flows (label → flow). Labels (`factory`, `factory:quick-fix`, `factory:needs-info`, `factory:needs-human`) are created in the tracker by hand; a new label goes in README `## Labels` and `Pipeline flow.md#Labels`

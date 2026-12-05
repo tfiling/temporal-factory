@@ -6,10 +6,10 @@ from temporalio import workflow
 with workflow.unsafe.imports_passed_through():
     from factory.core.models import FlowName
 
-from factory.flows.base import FactoryWorkflow
-from factory.flows.ci_dry_run import CiDryRunWorkflow
-from factory.flows.implement import ImplementWorkflow
-from factory.flows.quick_fix import QuickFixWorkflow
+from factory.workflows.base import FactoryWorkflow
+from factory.workflows.ci_dry_run import CiDryRunWorkflow
+from factory.workflows.implement import ImplementWorkflow
+from factory.workflows.quick_fix import QuickFixWorkflow
 
 
 @dataclass(frozen=True)

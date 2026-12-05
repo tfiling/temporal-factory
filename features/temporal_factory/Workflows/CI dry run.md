@@ -8,7 +8,7 @@ related: "[[Pipeline flow]]"
 
 # CI dry run flow
 
-`CiDryRunWorkflow` (`factory/flows/ci_dry_run.py`, id `factory-ci-dry-run-<UTC YYYYMMDD-HHMMSS>`): checks that the base branch passes the factory's checks right now, without an issue, agents or a PR. Use it to verify the target repo and `checks_cmd` before queueing work, or to tell whether a red gate comes from main itself.
+`CiDryRunWorkflow` (`factory/workflows/ci_dry_run.py`, id `factory-ci-dry-run-<UTC YYYYMMDD-HHMMSS>`): checks that the base branch passes the factory's checks right now, without an issue, agents or a PR. Use it to verify the target repo and `checks_cmd` before queueing work, or to tell whether a red gate comes from main itself.
 
 ```mermaid
 flowchart TD

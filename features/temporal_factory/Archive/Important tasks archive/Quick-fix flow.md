@@ -25,7 +25,7 @@ Too much for a quick fix mid-build (blocked builder, rounds run out) or rejected
   - No queue change is needed: the terminal stage removes the job from `self.jobs`, and the next poll maps the issue to `implement` (`factory-job-<key>`). If a poll runs between the label edit and the terminal notify, the relabel guard waits one poll.
 - **No per-flow config.** The `Flow` config stays `{label}`. Quick-fix uses the global `max_rounds`.
   - Its two new agents get plain entries in the global `roles` map, because the prompt file is named after the role.
-  - The reviewer subset is a constant in `flows/quick_fix.py`, not config.
+  - The reviewer subset is a constant in `workflows/quick_fix.py`, not config.
 - **An incomplete issue is handed off.** The quick-fix intake has only ACCEPT and HANDOFF; it never asks the author, rejects, or closes the issue.
   - When the issue lacks what the builder needs, it hands off, and `## Why` lists the missing details.
   - The archived quick-fix intake (`intake-<k>.md`) is history for implement's intake, which then asks the author (NEEDS-INFO) or rejects.
@@ -87,7 +87,7 @@ Too much for a quick fix mid-build (blocked builder, rounds run out) or rejected
    - `reviewer-code.md`, `reviewer-ui.md` and `approver.md` get one fallback line: "no `spec.md` → the contract is `issue.md` + `intake.md` `## Acceptance criteria`".
    - The implement `intake.md` prompt notes that an archived `intake-<k>.md` with `DECISION: HANDOFF` is a quick-fix hand-off whose `## Why` lists the missing details, and that a `quick-fix-build/` folder is a stopped quick fix.
 5. **Flow**
-   - `flows/quick_fix.py` `QuickFixWorkflow` (`flow = FlowName.QUICK_FIX`) runs: `setup_job` → `intake(role="quick-fix-intake")` → (`hand_off` | `prepare(write_spec=False, lenses=REVIEWERS)` → `build_rounds(builder="quick-fix-builder", message="Fix the issue.", hand_off_to=IMPLEMENT, reject_to=IMPLEMENT)`) → raise `QuickFixTooComplex` / `QuickFixRejected` on `HANDED_OFF` / `REJECTED`.
+   - `workflows/quick_fix.py` `QuickFixWorkflow` (`flow = FlowName.QUICK_FIX`) runs: `setup_job` → `intake(role="quick-fix-intake")` → (`hand_off` | `prepare(write_spec=False, lenses=REVIEWERS)` → `build_rounds(builder="quick-fix-builder", message="Fix the issue.", hand_off_to=IMPLEMENT, reject_to=IMPLEMENT)`) → raise `QuickFixTooComplex` / `QuickFixRejected` on `HANDED_OFF` / `REJECTED`.
    - Register `FlowSpec(QuickFixWorkflow, "factory-quick-fix", issue_driven=True)`.
    - `config.json`:
      - `roles`: add `quick-fix-intake: opus` and `quick-fix-builder: sonnet`.
@@ -110,9 +110,9 @@ Too much for a quick fix mid-build (blocked builder, rounds run out) or rejected
      - `ensure_pr` without a spec uses `build.md`.
      - Per-role intake decisions.
 7. **Docs**
-   - New `Flows/Quick-fix.md`: mermaid in the Implement.md conventions, mid-build hand-off, rejection, and job artifacts.
+   - New `Workflows/Quick-fix.md`: mermaid in the Implement.md conventions, mid-build hand-off, rejection, and job artifacts.
    - `Pipeline flow.md`: a flows row, dispatch (label order and hand-off), the shared step params and hand-off steps, and `HANDED_OFF`.
-   - `Flows/Implement.md`: `setup_job` checks the flow label, and it may find an archived quick-fix intake.
+   - `Workflows/Implement.md`: `setup_job` checks the flow label, and it may find an archived quick-fix intake.
    - Labels: the factory never creates labels and `setup_job` fails until every configured label exists, so `factory:quick-fix` must be created by hand. Documented in `Pipeline flow.md` `## Labels` (each label, config key, who adds/removes it, setup), README `## Labels`, and a pointer in `CLAUDE.md`. README's link to the archived `First run.md` fixed.
    - PRD: record these decisions.
 

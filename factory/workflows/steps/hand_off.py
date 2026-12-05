@@ -8,7 +8,7 @@ with workflow.unsafe.imports_passed_through():
     from factory.activities.merge import discard_build
     from factory.core.models import Comment, FlowName, LabelChange, LabelKind, Stage, TextArgs
 
-from factory.flows.options import GIT
+from factory.workflows.options import GIT
 
 
 async def discard(wf, job, close_text: str) -> str:

@@ -3,7 +3,7 @@
 intake → (hand off to implement | route → [build → gate → review]* → approve → merge). A blocked builder or
 exhausted rounds discard the build, hand the issue to implement and fail this workflow; other trouble escalates
 to a human, as in implement. A human's reject there also discards the build and moves the issue to implement.
-Keep features/temporal_factory/Flows/Quick-fix.md in sync with any change here.
+Keep features/temporal_factory/Workflows/Quick-fix.md in sync with any change here.
 """
 
 from temporalio import workflow
@@ -13,12 +13,12 @@ with workflow.unsafe.imports_passed_through():
     from factory.activities.issues import setup_job
     from factory.core.models import FlowName, SetupArgs, Stage
 
-from factory.flows.base import FactoryWorkflow
-from factory.flows.options import GIT
-from factory.flows.steps.build import build_rounds
-from factory.flows.steps.hand_off import hand_off
-from factory.flows.steps.intake import intake
-from factory.flows.steps.prepare import prepare
+from factory.workflows.base import FactoryWorkflow
+from factory.workflows.options import GIT
+from factory.workflows.steps.build import build_rounds
+from factory.workflows.steps.hand_off import hand_off
+from factory.workflows.steps.intake import intake
+from factory.workflows.steps.prepare import prepare
 
 REVIEWERS = ("code", "ui")
 SECURITY_NOTE = "Intake accepted a change with a security surface. Those are never quick fixes."

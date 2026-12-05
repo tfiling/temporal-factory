@@ -10,9 +10,9 @@ from temporalio.worker import Worker
 from factory.core.models import (AGENTS_QUEUE, GIT_QUEUE, ORCHESTRATION_QUEUE, AgentRequest, AgentResult, FlowName,
                                  BuildResult, DecisionResult, GateResult, IntakeResult, Job, MergeResult, PrInfo,
                                  QueueInput, QueueIssue, QueueSnapshot, ReviewResult, SetupArgs)
-from factory.flows.base import FactoryWorkflow
-from factory.flows.implement import ImplementWorkflow
-from factory.flows.queue import FactoryQueueWorkflow
+from factory.workflows.base import FactoryWorkflow
+from factory.workflows.implement import ImplementWorkflow
+from factory.workflows.queue import FactoryQueueWorkflow
 
 
 def make_activities(st):

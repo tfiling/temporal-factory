@@ -1,7 +1,7 @@
 """FactoryWorkflow: state, signals, query and queue reporting shared by every flow.
 
 Subclasses add `@workflow.defn` and a `@workflow.run` that wraps its body in `self.reporting(...)`.
-Steps (`flows/steps/`) read and update this state.
+Steps (`workflows/steps/`) read and update this state.
 """
 
 from collections.abc import Awaitable, Callable
@@ -13,7 +13,7 @@ with workflow.unsafe.imports_passed_through():
     from factory.activities.merge import cleanup_worktree
     from factory.core.models import FlowName, JobState, Stage
 
-from factory.flows.options import GIT
+from factory.workflows.options import GIT
 
 
 class FactoryWorkflow:

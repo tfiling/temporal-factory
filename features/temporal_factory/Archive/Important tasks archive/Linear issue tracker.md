@@ -122,7 +122,7 @@ On failure it prints the reason (bad key, unknown team, missing label) instead o
 | `factory/activities/agents.py` `job_header` | `Issue: #{j.issue}` | — |
 | `ensure_pr` | `Closes #<n>` | the rest |
 | `factory/cli.py` | `int(argv[1])`, `workflow_id(flow, issue)` | — |
-| `factory/flows/queue.py` | `workflow_id(issue.flow, issue.number)` | — |
+| `factory/workflows/queue.py` | `workflow_id(issue.flow, issue.number)` | — |
 | prompts | `intake.md:2` "every GitHub issue", `spec-writer.md:16` "quoted data from GitHub", the `spec-writer.md` header `> Issue #<n>` | `approver.md` `gh pr merge` |
 
 ## 3. Implementation
@@ -180,7 +180,7 @@ class Tracker(Protocol):
 
 ### Activities
 - Move `setup_job`, `list_queue_issues`, `restart_intake`, `comment_issue` and `edit_labels` to `factory/activities/issues.py`, **keeping their names**. Temporal records activity names, not modules, so open runs still replay.
-  - Update the imports in `flows/implement.py`, `flows/queue.py`, `flows/steps/*.py`, `activities/human.py`, `activities/__init__.py` (still `GIT_QUEUE`) and the tests.
+  - Update the imports in `workflows/implement.py`, `workflows/queue.py`, `workflows/steps/*.py`, `activities/human.py`, `activities/__init__.py` (still `GIT_QUEUE`) and the tests.
 - `setup_job`, in this order:
   1. `_ensure_repo()`
   2. the label check (§1)
@@ -316,15 +316,15 @@ Keep the existing style: short, one fact per line, no recap. Exact changes:
 | `.env.example` | After `GH_TOKEN`: the comment `# Linear personal API key, only when config.json tracker.kind is linear` and `LINEAR_API_KEY=`. The `TARGET_REPO` comment → "Repo the factory works on (clone and PRs; also the issues when tracker.kind is github)". |
 | `CLAUDE.md` (root) | Add "tracker" to the `config.json` line's list. Nothing else. |
 | `factory/activities/CLAUDE.md` | One bullet: "Issue IO (read, list, comment, labels, operator) goes through `trackers/` (`get_tracker(cfg)`, chosen by config `tracker`); repo and PR IO stays in `github.py`. A new tracker implements `Tracker` in `trackers/__init__.py`." |
-| `factory/flows/CLAUDE.md` | Last rule: "`implement` keeps type name `JobWorkflow`, id `factory-job-<issue>`" → "id `factory-job-<issue key>` (`<n>` on GitHub, `<TEAM>-<n>` on Linear, from `QueueIssue.key` / `issue_key`)". |
+| `factory/workflows/CLAUDE.md` | Last rule: "`implement` keeps type name `JobWorkflow`, id `factory-job-<issue>`" → "id `factory-job-<issue key>` (`<n>` on GitHub, `<TEAM>-<n>` on Linear, from `QueueIssue.key` / `issue_key`)". |
 | `features/temporal_factory/Pipeline flow.md` | Table, implement row: Started by "issue label `factory` (GitHub or Linear), or `cli run <issue>`"; id `factory-job-<issue key>`. Dispatch: "lists open issues" → "lists open issues from the configured tracker". A new `## Issue trackers` section, 4–6 lines: the `tracker` config, a condensed version of the §1 identity table, the factory-comment rule, the Linear end state via the integration, `tracker-check`, links to the new limitation notes. Components diagram: keep `git -->|gh CLI| github[(GitHub target repo)]` and add `git -->|GraphQL| linear[(Linear team)]`; mark the git queue's issue activities "(via tracker)". |
-| `features/temporal_factory/Flows/Implement.md` | Intro: "one GitHub issue becomes a merged PR" → "one issue (GitHub or Linear) becomes a merged PR on GitHub"; id → `factory-job-<issue key>`. Diagram: `issue([GitHub or Linear issue labeled factory])`; setup node `setup_job<br/>clone repo if missing, labels exist, issue open + labeled, issue.md`; PR node adds `body Closes #n / Fixes TEAM-n`. One new bullet: "**Linear:** the issue leaves the queue when the Linear GitHub integration moves it to Done on merge; the factory never changes Linear states." |
+| `features/temporal_factory/Workflows/Implement.md` | Intro: "one GitHub issue becomes a merged PR" → "one issue (GitHub or Linear) becomes a merged PR on GitHub"; id → `factory-job-<issue key>`. Diagram: `issue([GitHub or Linear issue labeled factory])`; setup node `setup_job<br/>clone repo if missing, labels exist, issue open + labeled, issue.md`; PR node adds `body Closes #n / Fixes TEAM-n`. One new bullet: "**Linear:** the issue leaves the queue when the Linear GitHub integration moves it to Done on merge; the factory never changes Linear states." |
 | `features/temporal_factory/Temporal setup decisions.md` | Line 52: "polling GitHub every 60s" → "polling the issue tracker every 60s". |
 | `features/temporal_factory/Known limitations/` | Five new notes, frontmatter `type: known-limitation`, `status: open`, `created`, `tags`, each 2–5 lines: **Single Linear team** (one team per deployment; numbers are per team; several teams need string flow inputs); **One tracker per deployment** (no mixed queue; switching `tracker` while jobs are open breaks those jobs, so drain the queue first); **Linear factory-comment detection** (the operator + `### Factory` rule and its false positive); **Linear needs the GitHub integration** (without it, merged issues stay open and labeled; close them by hand); **Linear uploads** (agents can't open `uploads.linear.app` links). Add one line for each to the folder's `README.md`, under a new `## Issue trackers` heading. In **Merge by hand**, add one sentence: the queue also doesn't detect a merged PR on Linear. |
 | `factory/prompts/` | As in §3. |
 | This note | `status: doing` when you start, `done` at the end. Notes: schema findings, any decisions you had to make, the M0–M13 results table. |
 
-Don't touch `First run.md` (historical) or `Flows/CI dry run.md`, but check them in §7.
+Don't touch `First run.md` (historical) or `Workflows/CI dry run.md`, but check them in §7.
 
 ## 7. Final documentation validation
 

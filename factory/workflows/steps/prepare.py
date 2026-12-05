@@ -11,8 +11,8 @@ with workflow.unsafe.imports_passed_through():
     from factory.activities.routing import route_job
     from factory.core.models import AgentRequest, Comment, Stage
 
-from factory.flows.options import GIT, agent_opts
-from factory.flows.steps.intake import intake_comment
+from factory.workflows.options import GIT, agent_opts
+from factory.workflows.steps.intake import intake_comment
 
 
 async def prepare(wf, job, intake, write_spec: bool = True, lenses: tuple[str, ...] | None = None) -> dict:

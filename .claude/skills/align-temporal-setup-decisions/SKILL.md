@@ -49,8 +49,8 @@ Don't read the diff yourself.
 Read the note once and build the check list; each item is one unit of work for a subagent:
 - **One item per table row**: section, Decision text, `Where`, files to read.
 - **One item per prose section** (`Deploys: no replay safety`) and **per open question** ("still open, or did the code settle it?").
-- **Coverage items**, one per area, for Temporal decisions in the code the note lacks: compose services/images/env, dynamic config keys, worker setup (queues, executors, registration, interceptors, data converter), workflows registered in `flows/`, queue behaviour, timeouts and retry policies in `options.py` and at call sites.
-- Notes it links to or overlaps (`docker compose setup`, `Pipeline flow.md`, `Flows/`, `Known limitations/`): only check that links resolve and nothing contradicts.
+- **Coverage items**, one per area, for Temporal decisions in the code the note lacks: compose services/images/env, dynamic config keys, worker setup (queues, executors, registration, interceptors, data converter), workflows registered in `workflows/`, queue behaviour, timeouts and retry policies in `options.py` and at call sites.
+- Notes it links to or overlaps (`docker compose setup`, `Pipeline flow.md`, `Workflows/`, `Known limitations/`): only check that links resolve and nothing contradicts.
 
 Present the item count per section and the coverage items. **Stop.** Ask the user to approve or adjust. End with the same verbatim line as Phase 1.
 
@@ -59,13 +59,13 @@ Present the item count per section and the coverage items. **Stop.** Ask the use
 ### 3a. Fan out Haiku 5.5 (the bulk of the work)
 Launch one `Agent` per item, all in a single message, `model: "haiku"`, `subagent_type: "Explore"`. One narrow question per agent, with the exact file paths to read so it doesn't search. Examples:
 - "The note's row says `temporalio/server:1.32.2` with separate `temporal-schema` and `temporal-namespace` jobs. Read `docker-compose.yml`. Is that the image tag, and do both services exist? Quote both."
-- "List every timeout and `RetryPolicy` in `factory/flows/options.py` with values. Compare with the note's `## Timeouts and retries` table (quoted below). Report differences."
+- "List every timeout and `RetryPolicy` in `factory/workflows/options.py` with values. Compare with the note's `## Timeouts and retries` table (quoted below). Report differences."
 - "List every dynamic-config key in `temporal/dynamicconfig/development.yaml`. Which are not in the note?"
 
 Every answer must include **evidence** — file:line and short quotes for both the note and the code — and a verdict: `aligned` / `doc outdated` / `doc missing` / `doc wrong`. For `Why` cells, only check that the stated reason still matches the code (e.g. "up to 60 min" vs the real timeout); don't judge the reasoning. Rows marked "not verifiable from the repo" are checked only for their `Where` part.
 
 ### 3b. Sonnet 5.5 for hard questions only
-Use `model: "sonnet"` only for items needing reasoning across many files: queue behaviour end to end, which workflows/activities each worker registers, sandbox passthrough across every module in `factory/flows/`, whether an open question was settled. State in one line why Haiku can't answer it before launching; if you can't, use Haiku.
+Use `model: "sonnet"` only for items needing reasoning across many files: queue behaviour end to end, which workflows/activities each worker registers, sandbox passthrough across every module in `factory/workflows/`, whether an open question was settled. State in one line why Haiku can't answer it before launching; if you can't, use Haiku.
 
 ### 3c. Validate, tiered
 Re-check every non-`aligned` finding and a sample (~1 in 5) of the `aligned` ones, in parallel, with a fresh agent given the question, the answer and its evidence; it returns `confirmed` / `rejected` with its own evidence. Drop rejected findings.

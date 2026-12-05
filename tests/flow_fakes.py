@@ -11,7 +11,7 @@ from temporalio.worker import Worker
 from factory.core.models import (AGENTS_QUEUE, GIT_QUEUE, ORCHESTRATION_QUEUE, AgentRequest, AgentResult, Comment, BuildResult, DecisionResult, FlowName, GateResult,
                             IntakeResult, Job, LabelChange, MergeResult, PrInfo, ReviewResult, SetupArgs,
                             TextArgs)
-from factory.flows.implement import ImplementWorkflow
+from factory.workflows.implement import ImplementWorkflow
 
 JOB = Job("001-x", 1, "x", "/d", "/r", "/w", "factory/001-x", "main", FlowName.IMPLEMENT, max_rounds=3)
 CALLS: list[str] = []

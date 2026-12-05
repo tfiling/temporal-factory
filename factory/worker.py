@@ -8,8 +8,8 @@ from temporalio.worker import Worker
 from factory.activities import ALL_BY_QUEUE
 from factory.core.config import load_config
 from factory.core.models import ORCHESTRATION_QUEUE
-from factory.flows.queue import FactoryQueueWorkflow
-from factory.flows.registry import FLOWS, config_errors
+from factory.workflows.queue import FactoryQueueWorkflow
+from factory.workflows.registry import FLOWS, config_errors
 
 
 async def main() -> None:

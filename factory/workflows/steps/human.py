@@ -7,8 +7,8 @@ with workflow.unsafe.imports_passed_through():
     from factory.activities.human import escalate_job, reject_job, write_feedback
     from factory.core.models import EscalateArgs, FlowName, LabelChange, LabelKind, Stage, TextArgs
 
-from factory.flows.options import GIT
-from factory.flows.steps.reject import reject_to_flow
+from factory.workflows.options import GIT
+from factory.workflows.steps.reject import reject_to_flow
 
 
 async def wait_for_human(wf, job, why: str, rnd: int, write_decision: bool = True,
