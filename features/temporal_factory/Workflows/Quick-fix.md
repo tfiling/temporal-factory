@@ -56,7 +56,7 @@ flowchart TD
 ```
 
 - **Not a quick fix:** any change with security impact (`SURFACES: security`), however small; the prompt makes intake answer HANDOFF for it. If intake still ACCEPTs one, the flow hands off anyway and the comment says why.
-- **Intake** only answers ACCEPT or HANDOFF: it never asks the author, rejects or closes the issue. An incomplete issue is handed off with the missing details under `## Why`, and [[Implement]]'s intake asks for them. Hand-offs go one way only: `implement` never hands an issue back ([[PRD - Quick-fix flow#Hand-off]]).
+- **Intake** only answers ACCEPT or HANDOFF: it never asks the author, rejects or closes the issue. Only the prompt enforces this: see [[Quick-fix intake can ask]]. An incomplete issue is handed off with the missing details under `## Why`, and [[Implement]]'s intake asks for them. Hand-offs go one way only: `implement` never hands an issue back ([[PRD - Quick-fix flow#Hand-off]]).
 - **Reviewers:** `REVIEWERS` (`quick_fix.py`) is the only list. It filters the routed set ([[Implement#Reviewer routing]]; models come from `routing` and `surface_reviewers`), and intake receives it in its task message, so its prompt names no reviewers. A unit test checks that each entry has a prompt and is selected by routing.
 - **No spec:** builder, reviewers and approver work from `issue.md` and `intake.md` (`## Acceptance criteria`).
 - **Rounds** use the global `max_rounds`.

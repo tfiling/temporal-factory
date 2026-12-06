@@ -8,6 +8,8 @@ related: "[[Temporal setup decisions]]"
 
 # PRD: Pending human decisions view
 
+CLI precursor: `scripts/job/pending.sh` ([[Human actions]]).
+
 Part of the future factory web UI (high-level visibility). By design, human waits have no timeout (see [[Temporal setup decisions]], "Human interaction through signals"): jobs keep waiting with no timeout, but people can see who is waiting on whom and act on them.
 
 ## Problem

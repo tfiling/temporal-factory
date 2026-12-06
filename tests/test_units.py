@@ -192,3 +192,83 @@ def test_quick_fix_intake_prompt_names_no_reviews():
 def test_cli_refuses_feedback_and_reject_outside_their_wait(cmd, stage, ok):
     from factory.cli import refusal
     assert (refusal(cmd, stage) is None) == ok
+
+
+@pytest.mark.parametrize("cmd,stage,ok", [
+    ("merged", "needs-human", True), ("merged", "needs-info", False), ("merged", "build", False),
+    ("replied", "needs-info", True), ("replied", "needs-human", False), ("replied", "build", False),
+    ("feedback", "needs-human", True), ("reject", "needs-info", True), ("reject", "build", False)])
+def test_cli_refusal_covers_every_signal(cmd, stage, ok):
+    from factory.cli import refusal
+    assert (refusal(cmd, stage) is None) == ok
+    if not ok:
+        assert f"job is in {stage!r}" in refusal(cmd, stage)
+
+
+class _Issue:
+    def __init__(self, labels):
+        self.labels = labels
+
+
+@pytest.mark.parametrize("labels,flow,both", [
+    (["factory"], "implement", False), (["factory:quick-fix"], "quick-fix", False),
+    (["factory", "factory:quick-fix"], "quick-fix", True)])
+def test_cli_flow_deduces_from_labels(monkeypatch, capsys, labels, flow, both):
+    import asyncio
+    import json
+    from factory.cli import main
+    monkeypatch.setattr("factory.cli.get_tracker", lambda cfg: type("T", (), {"get_issue": lambda s, n: _Issue(labels)})())
+    asyncio.run(main(["flow", "5"]))
+    assert capsys.readouterr().out.strip() == flow
+    asyncio.run(main(["flow", "5", "--json"]))
+    assert json.loads(capsys.readouterr().out) == {"flow": flow, "labels": labels, "both_set": both}
+
+
+def test_cli_flow_without_a_label_exits_3(monkeypatch, capsys):
+    import asyncio
+    from factory.cli import main
+    monkeypatch.setattr("factory.cli.get_tracker", lambda cfg: type("T", (), {"get_issue": lambda s, n: _Issue(["bug"])})())
+    with pytest.raises(SystemExit) as e:
+        asyncio.run(main(["flow", "5"]))
+    assert e.value.code == 3
+    assert "factory:quick-fix" in capsys.readouterr().err
+
+
+def test_cli_runs_maps_status_and_missing(monkeypatch):
+    import asyncio
+    from temporalio.client import WorkflowExecutionStatus as S
+    from temporalio.service import RPCError, RPCStatusCode
+    from factory.cli import run_statuses
+
+    class Handle:
+        def __init__(self, wf_id):
+            self.id = wf_id
+
+        async def describe(self):
+            if "quick-fix" in self.id:
+                raise RPCError("not found", RPCStatusCode.NOT_FOUND, b"")
+            return type("D", (), {"status": S.TERMINATED})()
+
+    client = type("C", (), {"get_workflow_handle": lambda s, i: Handle(i)})()
+    out = asyncio.run(run_statuses(client, load_config(), 7))
+    assert out == [{"flow": "implement", "workflow_id": "factory-job-BAR-7", "status": "TERMINATED"},
+                   {"flow": "quick-fix", "workflow_id": "factory-quick-fix-BAR-7", "status": "NONE"}]
+
+
+def test_cli_missing_job_exits_3(monkeypatch, capsys):
+    import asyncio
+    from temporalio.service import RPCError, RPCStatusCode
+    from factory.cli import main
+
+    class Handle:
+        async def query(self, *a):
+            raise RPCError("not found", RPCStatusCode.NOT_FOUND, b"")
+
+    async def connect(*a, **kw):
+        return type("C", (), {"get_workflow_handle": lambda s, i: Handle()})()
+
+    monkeypatch.setattr("factory.cli.Client.connect", connect)
+    with pytest.raises(SystemExit) as e:
+        asyncio.run(main(["merged", "5"]))
+    assert e.value.code == 3
+    assert "no implement job for 5" in capsys.readouterr().err

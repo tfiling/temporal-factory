@@ -49,12 +49,12 @@ stateDiagram-v2
     implActive --> implPR: gate passes, new PR · <b>🛠️ builder</b>
     implActive --> implActive: gate FAIL, rounds left · <b>🛠️ builder</b>
     implActive --> implHumanNoPR: BLOCKED / TIMEOUT / verify problem / gate FAIL, no rounds · <b>🛠️ builder</b>
-    implHumanNoPR --> implActive: feedback
+    implHumanNoPR --> implActive: 👨‍💻human feedback
     implHumanNoPR --> rejected: 👨‍💻human rejects issue
     implPR --> implPR: review CHANGES, rounds left · <b>👀 reviewer</b>
     implPR --> implHumanPR: escalation (no rounds, approver not APPROVE, merge failure) · <b>✅ approver</b>
     implPR --> merged: Automatic merge · <b>✅ approver</b>
-    implHumanPR --> implPR: feedback
+    implHumanPR --> implPR: 👨‍💻human feedback
     implHumanPR --> merged: 👨‍💻human Approves PR
     implHumanPR --> rejected: 👨‍💻human rejects PR
 
@@ -63,7 +63,7 @@ stateDiagram-v2
     qf --> qfPR: gate passes, new PR · <b>⚡🛠️ quick-fix-builder</b>
     qf --> qfHumanNoPR: TIMEOUT / verify problem · <b>⚡🛠️ quick-fix-builder</b>
     qf --> impl: BLOCKED / gate FAIL, no rounds<br/>(automatic escalation to implement flow) · <b>⚡🛠️ quick-fix-builder</b>
-    qfHumanNoPR --> qf: feedback
+    qfHumanNoPR --> qf: 👨‍💻human feedback
     qfHumanNoPR --> impl: 👨‍💻human: not a quick fix
     qfPR --> qfHumanPR: approver not APPROVE / merge failure · <b>✅ approver</b>
     qfPR --> qfHumanPR: TIMEOUT · <b>⚡🛠️ quick-fix-builder</b>
@@ -85,7 +85,7 @@ Each state shows, in bold, its labels (🔵 `factory`, 🟠 `factory:quick-fix`,
 
 ## Actors
 
-Actors on the edges:
+Actors on the edges (every human action, with its footguns: [[Human actions]]):
 - Agents: <b>📥 intake</b>, <b>⚡📥 quick-fix-intake</b>, <b>🛠️ builder</b>, <b>⚡🛠️ quick-fix-builder</b>, <b>👀 reviewer</b>, <b>✅ approver</b>. <b>📝 spec-writer</b> runs before the build rounds and moves no state.
 - 👨‍💻 human, through the tracker or `cli`:
   - adds a flow label: starts the run.

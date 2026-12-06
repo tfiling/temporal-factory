@@ -6,6 +6,8 @@ Tech debt, gaps and limitations, one note each. One line per note here; add a li
 - [[One job per issue guard]] — the queue only blocks a second flow for jobs it tracks: not `cli run` jobs, and a UI-terminated job stays tracked.
 - [[Merge by hand]] — the queue doesn't detect a PR merged on GitHub; run `factory.cli merged <issue>`.
 - [[CLI reply bypasses the cap]] — `cli replied` can run one job over `concurrency`.
+- [[Signals fire late]] — `merged`, `reject` and `feedback` signals sent outside their wait fire at the next wait (an early `merged` marks an unmerged job merged).
+- [[Quick-fix intake can ask]] — only the prompt keeps quick-fix intake from waiting in needs-info, a state its lifecycle doesn't have.
 - [[No browser in the container]] — UI/UX reviewers read the CSS and can't render pages.
 - [[Fixed model per role]] — no fallback model for each role.
 - [[Config requires flows]] — a config without a `flows` section, or with an unknown flow name, doesn't load.

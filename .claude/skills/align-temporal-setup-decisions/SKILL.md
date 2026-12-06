@@ -28,7 +28,7 @@ Stored base: !`${CLAUDE_SKILL_DIR}/scripts/note_changes.sh base`
 Launch **one** `Agent` with `model: "opus"`, `effort: "high"`, `subagent_type: "general-purpose"`. The model is pinned in the call, not in this skill's frontmatter, because frontmatter `model` doesn't apply when Claude invokes a skill. Prompt it with:
 - the paths of the note and the helper; tell it to run `<helper> diff` for the filtered changes and read the note;
 - if the diff is over ~400 lines, it doesn't read all of it: it answers `significant` with the changed files as the affected area;
-- the rule: a change is **significant** only if it can name a specific note row the change makes wrong, or a Temporal decision the note lacks (image tag, service or startup order, namespace, dynamic config, task queue, worker registration or executor, sandbox passthrough, workflow ID or reuse policy, signal/query, timeout, retry or heartbeat value, local activity, continue-as-new). **Not significant**: refactors, renames inside a function, logging, tests, comments, formatting, moved code. Default is `no update`;
+- the rule: a change is **significant** only if it can name a specific note row the change makes wrong, or a Temporal decision the note lacks (image tag, service or startup order, namespace, dynamic config, task queue, worker registration or executor, sandbox passthrough, workflow ID or reuse policy, signal/query, timeout, retry or heartbeat value, local activity, continue-as-new), or a CLI or script path that signals, terminates or starts a workflow (stage guard, `cli runs`, id-reuse policy). **Not significant**: refactors, renames inside a function, logging, tests, comments, formatting, moved code. Default is `no update`;
 - the answer format: `no update` + one-line reason, or `significant` + for each item the diff hunk and the note row (or "missing") quoted, or `borderline` + the one question to ask the user.
 
 Don't read the diff yourself.
@@ -49,7 +49,7 @@ Don't read the diff yourself.
 Read the note once and build the check list; each item is one unit of work for a subagent:
 - **One item per table row**: section, Decision text, `Where`, files to read.
 - **One item per prose section** (`Deploys: no replay safety`) and **per open question** ("still open, or did the code settle it?").
-- **Coverage items**, one per area, for Temporal decisions in the code the note lacks: compose services/images/env, dynamic config keys, worker setup (queues, executors, registration, interceptors, data converter), workflows registered in `workflows/`, queue behaviour, timeouts and retry policies in `options.py` and at call sites.
+- **Coverage items**, one per area, for Temporal decisions in the code the note lacks: compose services/images/env, dynamic config keys, worker setup (queues, executors, registration, interceptors, data converter), workflows registered in `workflows/`, queue behaviour, timeouts and retry policies in `options.py` and at call sites, and human-facing Temporal operations: signals and queries exposed by `factory/cli.py` and `scripts/job/`, their stage guards, and the id-reuse policy used by `cli run` vs the queue.
 - Notes it links to or overlaps (`docker compose setup`, `Pipeline flow.md`, `Workflows/`, `Known limitations/`): only check that links resolve and nothing contradicts.
 
 Present the item count per section and the coverage items. **Stop.** Ask the user to approve or adjust. End with the same verbatim line as Phase 1.

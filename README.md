@@ -8,6 +8,7 @@ A software factory built on [Temporal](https://temporal.io): durable workflows t
 - [Pipeline flow](features/temporal_factory/Pipeline%20flow.md) — flows, dispatch, shared steps, task queues; one note per flow in `Workflows/`
 - [Temporal setup decisions](features/temporal_factory/Temporal%20setup%20decisions.md) — server stack, worker queues, workflow and retry design
 - [Issue lifecycle](features/temporal_factory/Issue%20lifecycle.md) — state diagram of labels · Linear status · PR, and the human actions that move it
+- [Human actions](features/temporal_factory/Human%20actions.md) — every human action on a job, its legal stage and footguns; the `scripts/job/` wrappers
 - [docker compose setup](features/temporal_factory/docker%20compose%20setup.md) — services, startup order, volumes
 - [First run](features/temporal_factory/Archive/First%20run.md) (archived) — first end-to-end run (`tfiling/barav_poc` #1 → PR #2), issues fixed, observed limits
 - [Known limitations](features/temporal_factory/Known%20limitations/README.md) — tech debt, gaps and limitations (e.g. PRs merged on GitHub need `factory.cli merged <issue>`)

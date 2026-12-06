@@ -46,7 +46,8 @@ class FactoryQueueWorkflow:
     @workflow.query
     def status(self) -> dict:
         return {"working": self._working(),
-                "jobs": {k: {"stage": j.stage.value, "cost_usd": j.cost_usd} for k, j in self.jobs.items()}}
+                "jobs": {k: {"stage": j.stage.value, "cost_usd": j.cost_usd, "workflow_id": j.workflow_id}
+                         for k, j in self.jobs.items()}}
 
     def _working(self) -> int:
         return sum(1 for j in self.jobs.values() if j.stage not in WAITING)
